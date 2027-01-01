@@ -2,6 +2,7 @@ import { useState } from 'react'
 import {
   BarChart3,
   BookOpen,
+  BookOpenCheck,
   CalendarDays,
   CheckSquare,
   Clock,
@@ -34,7 +35,12 @@ const NAV_ITEMS = [
 
 const MOBILE_PRIMARY_IDS = ['dashboard', 'tasks', 'tracker', 'courses']
 
-export function Layout({ currentPage, navigate, children }) {
+export function Layout({
+  currentPage,
+  navigate,
+  onOpenAfterPrayer,
+  children,
+}) {
   const { user, signOut } = useAuth()
   const { t } = useLanguage()
   const { isOnline } = useSync()
@@ -125,6 +131,19 @@ export function Layout({ currentPage, navigate, children }) {
               </p>
               <p className="truncate text-xs text-ink-muted">{user?.email}</p>
             </div>
+          )}
+          {onOpenAfterPrayer && (
+            <button
+              type="button"
+              onClick={onOpenAfterPrayer}
+              title={sidebarCollapsed ? t.prayer.endStudyBtn : undefined}
+              className={`w-full flex items-center gap-2.5 rounded-lg border border-line bg-accent-soft px-3 py-2 text-sm font-medium text-accent hover:opacity-90 transition cursor-pointer ${
+                sidebarCollapsed ? 'justify-center px-2' : ''
+              }`}
+            >
+              <BookOpenCheck className="h-4 w-4 shrink-0" />
+              {!sidebarCollapsed && <span className="truncate">{t.prayer.endStudyBtn}</span>}
+            </button>
           )}
           <button
             type="button"
@@ -281,6 +300,19 @@ export function Layout({ currentPage, navigate, children }) {
                 </div>
                 <SyncIndicator />
               </div>
+              {onOpenAfterPrayer && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false)
+                    onOpenAfterPrayer()
+                  }}
+                  className="w-full flex items-center justify-center gap-2 rounded-lg bg-accent-soft px-3 py-2.5 text-sm font-semibold text-accent hover:opacity-90 transition cursor-pointer"
+                >
+                  <BookOpenCheck className="h-4 w-4" />
+                  {t.prayer.endStudyBtn}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={signOut}

@@ -90,6 +90,10 @@
 - **JSON Backup & Restore (schema v3.0):** Exports 9 core academic tables (`profiles`, `settings`, `courses`, `topics`, `notes`, `resources`, `tasks`, `calendar_events`, `study_sessions`), validates uploaded JSON with preview before importing, and avoids wiping existing data prematurely.
 - **Reset Data:** Requires typing `RESET` to confirm before clearing academic data (account login stays active).
 
+### 4.10 Study Prayers
+- **Prayer before studying:** Shown calmly once per browser session when opening the workspace (`sessionStorage`), with RTL Arabic (`Noto Naskh Arabic`), Latin transliteration, and EN/ID meaning.
+- **Prayer after studying:** Shown automatically after saving a finished Study Timer session and anytime via the **Finish studying / Selesai belajar** button in the sidebar and mobile menu (with an option to sign out right after).
+
 ---
 
 ## 5. UX, Accessibility & iOS Readiness

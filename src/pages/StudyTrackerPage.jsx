@@ -33,7 +33,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog'
 const inputCls =
   'w-full rounded-lg border border-line bg-surface px-3 py-2 text-base sm:text-sm text-ink placeholder:text-ink-muted/70 focus:border-accent focus:outline-none disabled:opacity-60 transition'
 
-export function StudyTrackerPage() {
+export function StudyTrackerPage({ onSessionSaved }) {
   const { user } = useAuth()
   const { lang, t } = useLanguage()
   const toast = useToast()
@@ -309,6 +309,7 @@ export function StudyTrackerPage() {
       setTargetNote('')
       resetTimerToIdle()
       toast.success(t.tracker.saved)
+      onSessionSaved?.()
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t.tracker.saveError)
     } finally {

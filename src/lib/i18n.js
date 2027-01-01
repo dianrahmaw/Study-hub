@@ -452,6 +452,26 @@ const EN = {
     savePassword: 'Save password',
     recoverySuccess: 'Password updated. Opening Study Hub...',
   },
+  prayer: {
+    beforeTitle: 'Prayer before studying',
+    beforeSub: 'Pause for a moment before you begin.',
+    beforeArabic: 'رَبِّ زِدْنِي عِلْمًا، وَارْزُقْنِي فَهْمًا',
+    beforeLatin: 'Rabbi zidnii ‘ilmaa, warzuqnii fahmaa.',
+    beforeMeaning: 'My Lord, increase me in knowledge and grant me understanding.',
+    beforeAction: 'Aamiin, start studying',
+    afterTitle: 'Prayer after studying',
+    afterSub: 'May what you learned stay with you.',
+    afterArabic:
+      'اللَّهُمَّ إِنِّي أَسْتَوْدِعُكَ مَا عَلَّمْتَنِيهِ فَارْدُدْهُ إِلَيَّ عِنْدَ حَاجَتِي إِلَيْهِ وَلَا تَنْسَنِيهِ يَا رَبَّ الْعَالَمِينَ',
+    afterLatin:
+      'Allaahumma innii astaudi‘uka maa ‘allamtaniihi fardud-hu ilayya ‘inda haajatii ilaihi wa laa tansaniihi yaa rabbal ‘aalamiin.',
+    afterMeaning:
+      'O Allah, I entrust to You what You have taught me. Return it to me whenever I need it, and do not let me forget it, O Lord of all worlds.',
+    afterAction: 'Aamiin, done',
+    afterSignOut: 'Aamiin & sign out',
+    endStudyBtn: 'Finish studying',
+    openBeforeBtn: 'Opening prayer',
+  },
 }
 
 const ID = {
@@ -905,6 +925,27 @@ const ID = {
     mismatch: 'Konfirmasi password tidak cocok.',
     savePassword: 'Simpan password',
     recoverySuccess: 'Password diperbarui. Membuka Study Hub...',
+  },
+  prayer: {
+    beforeTitle: 'Doa sebelum belajar',
+    beforeSub: 'Ambil waktu sejenak sebelum mulai belajar.',
+    beforeArabic: 'رَبِّ زِدْنِي عِلْمًا، وَارْزُقْنِي فَهْمًا',
+    beforeLatin: 'Rabbi zidnii ‘ilmaa, warzuqnii fahmaa.',
+    beforeMeaning:
+      'Ya Tuhanku, tambahkanlah kepadaku ilmu dan berilah aku karunia untuk dapat memahaminya.',
+    beforeAction: 'Aamiin, mulai belajar',
+    afterTitle: 'Doa sesudah belajar',
+    afterSub: 'Semoga ilmu yang dipelajari bermanfaat dan mudah diingat.',
+    afterArabic:
+      'اللَّهُمَّ إِنِّي أَسْتَوْدِعُكَ مَا عَلَّمْتَنِيهِ فَارْدُدْهُ إِلَيَّ عِنْدَ حَاجَتِي إِلَيْهِ وَلَا تَنْسَنِيهِ يَا رَبَّ الْعَالَمِينَ',
+    afterLatin:
+      'Allaahumma innii astaudi‘uka maa ‘allamtaniihi fardud-hu ilayya ‘inda haajatii ilaihi wa laa tansaniihi yaa rabbal ‘aalamiin.',
+    afterMeaning:
+      'Ya Allah, sesungguhnya aku menitipkan kepada-Mu apa yang telah Engkau ajarkan kepadaku, maka kembalikanlah ia kepadaku ketika aku membutuhkannya, dan janganlah Engkau melupakannya dariku, wahai Tuhan semesta alam.',
+    afterAction: 'Aamiin, selesai',
+    afterSignOut: 'Aamiin & keluar',
+    endStudyBtn: 'Selesai belajar',
+    openBeforeBtn: 'Doa pembuka',
   },
 }
 

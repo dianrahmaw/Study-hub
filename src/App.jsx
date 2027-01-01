@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { AuthProvider } from './context/AuthContext'
 import { LanguageProvider } from './context/LanguageContext'
@@ -8,10 +8,21 @@ import { useLanguage } from './hooks/useLanguage'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { Layout } from './components/Layout'
 import { PageErrorBoundary } from './components/PageErrorBoundary'
+import { StudyPrayerModal } from './components/StudyPrayerModal'
 import { useAuth } from './hooks/useAuth'
 import { useHashRoute } from './hooks/useHashRoute'
 import { fetchSettings } from './lib/api'
 import { applyTheme } from './lib/theme'
+
+const PRAYER_SESSION_KEY = 'study-hub-prayer-before-shown'
+
+function shouldShowBeforePrayer() {
+  try {
+    return !window.sessionStorage.getItem(PRAYER_SESSION_KEY)
+  } catch {
+    return true
+  }
+}
 
 const DashboardPage = lazy(() => import('./pages/DashboardPage'))
 const CoursesPage = lazy(() => import('./pages/CoursesPage'))
@@ -36,9 +47,27 @@ function PageFallback() {
 }
 
 function AuthenticatedApp() {
-  const { user } = useAuth()
+  const { user, signOut } = useAuth()
   const { route, navigate } = useHashRoute()
   const userId = user?.id
+  const [prayerMode, setPrayerMode] = useState(() =>
+    shouldShowBeforePrayer() ? 'before' : null,
+  )
+
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem(PRAYER_SESSION_KEY, '1')
+    } catch {
+      // Ignore storage errors
+    }
+  }, [])
+
+  const openAfterPrayer = useCallback(() => setPrayerMode('after'), [])
+  const closePrayer = useCallback(() => setPrayerMode(null), [])
+  const handlePrayerSignOut = useCallback(() => {
+    setPrayerMode(null)
+    signOut()
+  }, [signOut])
 
   useEffect(() => {
     if (!userId) return undefined
@@ -78,7 +107,7 @@ function AuthenticatedApp() {
       case 'calendar':
         return <CalendarPage navigate={navigate} />
       case 'tracker':
-        return <StudyTrackerPage />
+        return <StudyTrackerPage onSessionSaved={openAfterPrayer} />
       case 'progress':
         return <ProgressPage navigate={navigate} />
       case 'english':
@@ -93,10 +122,20 @@ function AuthenticatedApp() {
   const routeResetKey = `${route.page}:${route.params.courseId ?? ''}`
 
   return (
-    <Layout currentPage={route.page} navigate={navigate}>
+    <Layout
+      currentPage={route.page}
+      navigate={navigate}
+      onOpenAfterPrayer={openAfterPrayer}
+    >
       <PageErrorBoundary resetKey={routeResetKey}>
         <Suspense fallback={<PageFallback />}>{renderPage()}</Suspense>
       </PageErrorBoundary>
+      <StudyPrayerModal
+        open={Boolean(prayerMode)}
+        mode={prayerMode ?? 'before'}
+        onClose={closePrayer}
+        onSignOut={handlePrayerSignOut}
+      />
     </Layout>
   )
 }
