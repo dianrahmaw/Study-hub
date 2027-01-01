@@ -1,0 +1,101 @@
+@import "tailwindcss";
+
+@theme {
+  /* Soft Brown & White — Cozy Minimalist Academic Workspace (PRD V3) */
+  --color-bg-main: #FAF8F5;
+  --color-surface: #FFFFFF;
+  --color-border-soft: #EAE3D9;
+  --color-accent-primary: #7A5C46;
+  --color-accent-primary-hover: #674C39;
+  --color-accent-secondary: #D9C7B8;
+  --color-text-main: #3B2F2F;
+  --color-text-muted: #8C7A6B;
+  --color-status-completed: #E3EDE4;
+  --color-status-completed-text: #2F5E38;
+  --color-status-progress: #F7ECD5;
+  --color-status-progress-text: #7A5A1E;
+  --color-status-not-started: #F5E1DA;
+  --color-status-not-started-text: #8A422D;
+
+  --font-sans: "Inter", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-heading: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
+}
+
+:root {
+  font-family: var(--font-sans);
+  color: var(--color-text-main);
+  background: var(--color-bg-main);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  overflow-x: hidden;
+  background-color: var(--color-bg-main);
+  color: var(--color-text-main);
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-heading);
+}
+
+/* Optional cozy dark theme toggled via Settings */
+:root[data-theme="dark"] {
+  --color-bg-main: #1E1916;
+  --color-surface: #28221E;
+  --color-border-soft: #3D342E;
+  --color-text-main: #F3ECE6;
+  --color-text-muted: #B6A598;
+  color: #F3ECE6;
+  background: #1E1916;
+  color-scheme: dark;
+}
+
+:root[data-theme="dark"] body {
+  background-color: #1E1916;
+  color: #F3ECE6;
+}
+
+:root[data-theme="dark"] .bg-white {
+  background-color: #28221E;
+}
+
+:root[data-theme="dark"] .bg-\[\#FAF8F5\],
+:root[data-theme="dark"] .bg-\[\#FAF8F5\]\/40,
+:root[data-theme="dark"] .bg-\[\#FAF8F5\]\/50,
+:root[data-theme="dark"] .bg-\[\#FAF8F5\]\/60,
+:root[data-theme="dark"] .bg-\[\#FAF8F5\]\/70 {
+  background-color: #1E1916;
+}
+
+:root[data-theme="dark"] .border-\[\#EAE3D9\],
+:root[data-theme="dark"] .border-\[\#EAE3D9\]\/80 {
+  border-color: #3D342E;
+}
+
+:root[data-theme="dark"] .text-\[\#3B2F2F\] {
+  color: #F3ECE6;
+}
+
+:root[data-theme="dark"] .text-\[\#8C7A6B\] {
+  color: #B6A598;
+}
+
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] textarea {
+  color: #F3ECE6;
+}
