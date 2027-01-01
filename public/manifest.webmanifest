@@ -1,0 +1,20 @@
+{
+  "name": "Study Hub",
+  "short_name": "Study Hub",
+  "description": "Personal workspace for courses, tasks, focus timer, calendar, and daily English practice.",
+  "lang": "en",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F6F7F9",
+  "theme_color": "#2B5B84",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

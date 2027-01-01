@@ -1,86 +1,84 @@
-import {
-  TASK_CATEGORIES,
-  TASK_PRIORITIES,
-  TASK_STATUSES,
-  TOPIC_PRIORITIES,
-  TOPIC_STATUSES,
-  RESOURCE_CATEGORIES,
-  getOptionLabel,
-} from '../lib/constants'
+import { useLanguage } from '../hooks/useLanguage'
 
 export function TopicStatusBadge({ status }) {
+  const { t } = useLanguage()
   const styles = {
-    understood: 'bg-[#E3EDE4] text-[#2F5E38]',
-    in_progress: 'bg-[#F7ECD5] text-[#7A5A1E]',
-    needs_review: 'bg-[#F7ECD5] text-[#8A5A14] border border-[#E5CE9A]',
-    not_started: 'bg-[#F5E1DA] text-[#8A422D]',
+    understood: 'bg-ok-bg text-ok-ink',
+    in_progress: 'bg-warn-bg text-warn-ink',
+    needs_review: 'bg-warn-bg text-warn-ink border border-warn-line',
+    not_started: 'bg-surface-subtle text-ink-muted',
   }
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${styles[status] ?? styles.not_started}`}
+      className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap ${styles[status] ?? styles.not_started}`}
     >
-      {getOptionLabel(TOPIC_STATUSES, status)}
+      {t.labels.topicStatuses[status] ?? status}
     </span>
   )
 }
 
 export function TopicPriorityBadge({ priority }) {
+  const { t } = useLanguage()
   const styles = {
-    fundamental: 'bg-[#EFE8DF] text-[#5C4534]',
-    important: 'bg-[#F7ECD5] text-[#7A5A1E]',
-    advanced: 'bg-[#F5E1DA] text-[#8A422D]',
+    fundamental: 'bg-accent-soft text-accent',
+    important: 'bg-surface-subtle text-ink',
+    advanced: 'bg-warn-bg text-warn-ink',
   }
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${styles[priority] ?? styles.important}`}
+      className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap ${styles[priority] ?? styles.important}`}
     >
-      {getOptionLabel(TOPIC_PRIORITIES, priority)}
+      {t.labels.topicPriorities[priority] ?? priority}
     </span>
   )
 }
 
 export function TaskStatusBadge({ status }) {
+  const { t } = useLanguage()
   const styles = {
-    completed: 'bg-[#E3EDE4] text-[#2F5E38]',
-    in_progress: 'bg-[#F7ECD5] text-[#7A5A1E]',
-    todo: 'bg-[#F5E1DA] text-[#8A422D]',
+    completed: 'bg-ok-bg text-ok-ink',
+    in_progress: 'bg-warn-bg text-warn-ink',
+    todo: 'bg-surface-subtle text-ink-muted',
   }
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${styles[status] ?? styles.todo}`}
+      className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap ${styles[status] ?? styles.todo}`}
     >
-      {getOptionLabel(TASK_STATUSES, status)}
+      {t.labels.taskStatuses[status] ?? status}
     </span>
   )
 }
 
 export function TaskPriorityBadge({ priority }) {
+  const { t } = useLanguage()
   const styles = {
-    low: 'bg-[#E3EDE4] text-[#2F5E38]',
-    medium: 'bg-[#F7ECD5] text-[#7A5A1E]',
-    high: 'bg-[#F5E1DA] text-[#8A422D]',
+    low: 'bg-ok-bg text-ok-ink',
+    medium: 'bg-warn-bg text-warn-ink',
+    high: 'bg-bad-bg text-bad-ink',
   }
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${styles[priority] ?? styles.medium}`}
+      className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap ${styles[priority] ?? styles.medium}`}
     >
-      {getOptionLabel(TASK_PRIORITIES, priority)}
+      {t.labels.taskPriorities[priority] ?? priority}
     </span>
   )
 }
 
 export function TaskCategoryBadge({ category }) {
+  const { t } = useLanguage()
   return (
-    <span className="inline-flex items-center rounded-full border border-[#EAE3D9] bg-[#FAF8F5] px-2.5 py-0.5 text-xs font-medium text-[#8C7A6B] whitespace-nowrap">
-      {getOptionLabel(TASK_CATEGORIES, category)}
+    <span className="inline-flex items-center rounded-md bg-surface-subtle px-2 py-0.5 text-xs font-medium text-ink-muted whitespace-nowrap">
+      {t.labels.taskCategories[category] ?? category}
     </span>
   )
 }
 
 export function ResourceCategoryBadge({ category }) {
+  const { t } = useLanguage()
   return (
-    <span className="inline-flex items-center rounded-full border border-[#EAE3D9] bg-[#FAF8F5] px-2.5 py-0.5 text-xs font-medium text-[#7A5C46] whitespace-nowrap">
-      {getOptionLabel(RESOURCE_CATEGORIES, category)}
+    <span className="inline-flex items-center rounded-md bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent whitespace-nowrap">
+      {t.labels.resourceCategories[category] ?? category}
     </span>
   )
 }
@@ -88,16 +86,16 @@ export function ResourceCategoryBadge({ category }) {
 export function DeadlineBadge({ info }) {
   if (!info) return null
   const styles = {
-    completed: 'bg-[#E3EDE4] text-[#2F5E38]',
-    overdue: 'bg-[#F5E1DA] text-[#8A422D] font-semibold',
-    today: 'bg-[#F5E1DA] text-[#8A422D] font-semibold',
-    tomorrow: 'bg-[#F7ECD5] text-[#7A5A1E]',
-    upcoming: 'bg-[#FAF8F5] text-[#8C7A6B] border border-[#EAE3D9]',
-    none: 'bg-[#FAF8F5] text-[#8C7A6B] border border-[#EAE3D9]',
+    completed: 'bg-ok-bg text-ok-ink',
+    overdue: 'bg-bad-bg text-bad-ink font-semibold',
+    today: 'bg-bad-bg text-bad-ink font-semibold',
+    tomorrow: 'bg-warn-bg text-warn-ink',
+    upcoming: 'bg-surface-subtle text-ink-muted',
+    none: 'bg-surface-subtle text-ink-muted',
   }
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${styles[info.key] ?? styles.none}`}
+      className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap tabular-nums ${styles[info.key] ?? styles.none}`}
     >
       {info.label}
     </span>

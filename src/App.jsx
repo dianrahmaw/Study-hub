@@ -1,14 +1,17 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { Loader2 } from 'lucide-react'
 import { AuthProvider } from './context/AuthContext'
+import { LanguageProvider } from './context/LanguageContext'
 import { SyncProvider } from './context/SyncContext'
 import { ToastProvider } from './context/ToastContext'
+import { useLanguage } from './hooks/useLanguage'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { Layout } from './components/Layout'
 import { PageErrorBoundary } from './components/PageErrorBoundary'
 import { useAuth } from './hooks/useAuth'
 import { useHashRoute } from './hooks/useHashRoute'
 import { fetchSettings } from './lib/api'
+import { applyTheme } from './lib/theme'
 
 const DashboardPage = lazy(() => import('./pages/DashboardPage'))
 const CoursesPage = lazy(() => import('./pages/CoursesPage'))
@@ -17,14 +20,16 @@ const TasksPage = lazy(() => import('./pages/TasksPage'))
 const CalendarPage = lazy(() => import('./pages/CalendarPage'))
 const StudyTrackerPage = lazy(() => import('./pages/StudyTrackerPage'))
 const ProgressPage = lazy(() => import('./pages/ProgressPage'))
+const EnglishPage = lazy(() => import('./pages/EnglishPage'))
 const SettingsPage = lazy(() => import('./pages/SettingsPage'))
 
 function PageFallback() {
+  const { t } = useLanguage()
   return (
-    <div className="flex min-h-[240px] items-center justify-center rounded-2xl border border-[#EAE3D9] bg-white px-4 py-12">
-      <div className="flex items-center gap-2.5 text-sm text-[#8C7A6B]">
-        <Loader2 className="h-4 w-4 animate-spin text-[#7A5C46]" />
-        <span>Memuat halaman...</span>
+    <div className="flex min-h-[220px] items-center justify-center rounded-xl border border-line bg-surface px-4 py-12">
+      <div className="flex items-center gap-2.5 text-sm text-ink-muted">
+        <Loader2 className="h-4 w-4 animate-spin text-accent" />
+        <span>{t.common.loading}</span>
       </div>
     </div>
   )
@@ -41,7 +46,7 @@ function AuthenticatedApp() {
     fetchSettings(userId)
       .then((settings) => {
         if (cancelled || !settings?.theme) return
-        document.documentElement.dataset.theme = settings.theme === 'dark' ? 'dark' : 'light'
+        applyTheme(settings.theme)
       })
       .catch(() => {})
     return () => {
@@ -76,6 +81,8 @@ function AuthenticatedApp() {
         return <StudyTrackerPage />
       case 'progress':
         return <ProgressPage navigate={navigate} />
+      case 'english':
+        return <EnglishPage />
       case 'settings':
         return <SettingsPage />
       default:
@@ -96,15 +103,17 @@ function AuthenticatedApp() {
 
 function App() {
   return (
-    <AuthProvider>
-      <ToastProvider>
-        <ProtectedRoute>
-          <SyncProvider>
-            <AuthenticatedApp />
-          </SyncProvider>
-        </ProtectedRoute>
-      </ToastProvider>
-    </AuthProvider>
+    <LanguageProvider>
+      <AuthProvider>
+        <ToastProvider>
+          <ProtectedRoute>
+            <SyncProvider>
+              <AuthenticatedApp />
+            </SyncProvider>
+          </ProtectedRoute>
+        </ToastProvider>
+      </AuthProvider>
+    </LanguageProvider>
   )
 }
 

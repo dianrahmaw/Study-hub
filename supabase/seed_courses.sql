@@ -42,17 +42,17 @@ begin
   values (v_user_id, 120, 25, 'light')
   on conflict (user_id) do nothing;
 
-  -- 1. Seed 8 Mata Kuliah Template (Total = 3+3+3+3+3+2+2+2 = 21 SKS)
+  -- 1. Seed 8 Mata Kuliah Template (Total = 3+3+3+2+2+3+3+2 = 21 SKS)
   insert into public.courses (user_id, code, name, credits, sort_order)
   values
-    (v_user_id, 'IF2401', 'Pemrograman Berorientasi Objek', 3, 1),
-    (v_user_id, 'IF2402', 'Basis Data', 3, 2),
-    (v_user_id, 'IF2403', 'Struktur Data & Algoritma', 3, 3),
-    (v_user_id, 'IF2404', 'Sistem Operasi', 3, 4),
-    (v_user_id, 'IF2405', 'Jaringan Komputer', 3, 5),
-    (v_user_id, 'IF2406', 'Rekayasa Perangkat Lunak', 2, 6),
-    (v_user_id, 'IF2407', 'Pemrograman Web', 2, 7),
-    (v_user_id, 'IF2408', 'Matematika Diskrit & Statistika', 2, 8)
+    (v_user_id, 'INF622202', 'Pemrograman Berorientasi Objek', 3, 1),
+    (v_user_id, 'INF622204', 'Rekayasa Perangkat Lunak', 3, 2),
+    (v_user_id, 'INF622206', 'Keamanan Sistem Komputer', 3, 3),
+    (v_user_id, 'INF622208', 'Sistem Terdistribusi', 2, 4),
+    (v_user_id, 'INF622210', 'Kecerdasan Artificial Lanjutan', 2, 5),
+    (v_user_id, 'INF622212', 'Interaksi Manusia & Komputer', 3, 6),
+    (v_user_id, 'INF622214', 'Grafika Komputer dan Visualisasi', 3, 7),
+    (v_user_id, 'INF622216', 'Data Mining', 2, 8)
   on conflict (user_id, code) do nothing;
 
   -- 2. Inisialisasi catatan kosong per mata kuliah (idempoten)
@@ -65,58 +65,45 @@ begin
   -- 3. Seed topik awal (Fundamental Level & Semester 4 Core Materials)
   with seed_topics(course_code, title, description, level, priority, sort_order) as (
     values
-      -- IF2401: Pemrograman Berorientasi Objek
-      ('IF2401', 'Dasar Pemrograman & Tipe Data', 'Review variabel, percabangan, perulangan, dan fungsi.', 'fundamental', 'fundamental', 1),
-      ('IF2401', 'Array, String & Method', 'Manipulasi koleksi sederhana dan pemisahan logika ke fungsi.', 'fundamental', 'fundamental', 2),
-      ('IF2401', 'Class, Object & Constructor', 'Konsep cetak biru objek, atribut, method, dan inisialisasi.', 'core', 'important', 1),
-      ('IF2401', 'Encapsulation & Access Modifier', 'Pembatasan akses data menggunakan private, protected, dan public.', 'core', 'important', 2),
-      ('IF2401', 'Inheritance, Polymorphism & Abstraction', 'Pewarisan kelas, overriding, abstract class, dan interface.', 'core', 'advanced', 3),
-
-      -- IF2402: Basis Data
-      ('IF2402', 'Model Data & ERD Dasar', 'Entitas, atribut, relasi, dan kardinalitas dasar.', 'fundamental', 'fundamental', 1),
-      ('IF2402', 'Dasar SQL (DDL & DML)', 'Membuat tabel, insert, update, delete, dan select sederhana.', 'fundamental', 'fundamental', 2),
-      ('IF2402', 'Normalisasi Basis Data (1NF–3NF)', 'Menghilangkan redundansi dan anomali data.', 'core', 'important', 1),
-      ('IF2402', 'Join, Subquery & Aggregation', 'Penggabungan tabel kompleks dan analisis query.', 'core', 'important', 2),
-      ('IF2402', 'Transaction, ACID & Indexing', 'Integritas transaksi, concurrency, dan optimasi query.', 'core', 'advanced', 3),
-
-      -- IF2403: Struktur Data & Algoritma
-      ('IF2403', 'Kompleksitas Waktu & Ruang (Big-O)', 'Analisis efisiensi algoritma secara asimtotik.', 'fundamental', 'fundamental', 1),
-      ('IF2403', 'Rekursi & Pointer/Referensi', 'Konsep base case, recursive case, dan manajemen referensi.', 'fundamental', 'fundamental', 2),
-      ('IF2403', 'Linked List, Stack & Queue', 'Implementasi dan penggunaan struktur data linear.', 'core', 'important', 1),
-      ('IF2403', 'Tree, BST & Heap', 'Traversal pohon biner dan struktur data prioritas.', 'core', 'important', 2),
-      ('IF2403', 'Graph & Shortest Path', 'BFS, DFS, serta algoritma pencarian jalur terpendek.', 'core', 'advanced', 3),
-
-      -- IF2404: Sistem Operasi
-      ('IF2404', 'Arsitektur Komputer Dasar', 'Interaksi CPU, memori, register, dan perangkat I/O.', 'fundamental', 'fundamental', 1),
-      ('IF2404', 'Pengenalan CLI Linux', 'Navigasi direktori, permission file, dan manajemen proses dasar.', 'fundamental', 'fundamental', 2),
-      ('IF2404', 'Process, Thread & CPU Scheduling', 'Siklus hidup proses dan algoritma penjadwalan CPU.', 'core', 'important', 1),
-      ('IF2404', 'Synchronization & Deadlock', 'Race condition, mutex, semaphore, dan pencegahan deadlock.', 'core', 'advanced', 2),
-      ('IF2404', 'Memory Management & Virtual Memory', 'Paging, segmentation, dan page replacement.', 'core', 'important', 3),
-
-      -- IF2405: Jaringan Komputer
-      ('IF2405', 'Konsep Dasar Jaringan & Topologi', 'LAN, WAN, bandwidth, latency, dan perangkat jaringan.', 'fundamental', 'fundamental', 1),
-      ('IF2405', 'Sistem Bilangan Biner & IPv4 Dasar', 'Konversi biner-desimal untuk pemahaman alamat IP.', 'fundamental', 'fundamental', 2),
-      ('IF2405', 'Model OSI & TCP/IP', 'Lapisan protokol jaringan dan enkapsulasi paket.', 'core', 'important', 1),
-      ('IF2405', 'Subnetting & Routing Dasar', 'Perhitungan CIDR, subnet mask, dan static/dynamic routing.', 'core', 'important', 2),
-      ('IF2405', 'HTTP, DNS & Keamanan Jaringan', 'Protokol application layer dan konsep keamanan dasar.', 'core', 'advanced', 3),
-
-      -- IF2406: Rekayasa Perangkat Lunak
-      ('IF2406', 'Siklus Hidup Perangkat Lunak (SDLC)', 'Perbedaan Waterfall, Iterative, dan Agile/Scrum.', 'fundamental', 'fundamental', 1),
-      ('IF2406', 'Requirement Engineering & User Story', 'Menggali kebutuhan fungsional dan non-fungsional.', 'core', 'important', 1),
-      ('IF2406', 'UML Diagram (Use Case, Class, Sequence)', 'Pemodelan arsitektur dan alur sistem perangkat lunak.', 'core', 'important', 2),
-      ('IF2406', 'Testing & Software Quality', 'Unit testing, integration testing, dan manajemen bug.', 'core', 'advanced', 3),
-
-      -- IF2407: Pemrograman Web
-      ('IF2407', 'HTML Semantik & CSS Layout', 'Struktur dokumen aksesibel, Flexbox, dan Grid.', 'fundamental', 'fundamental', 1),
-      ('IF2407', 'JavaScript ES6+ & DOM', 'Async/await, array methods, fetch API, dan event handling.', 'fundamental', 'fundamental', 2),
-      ('IF2407', 'Component-Based Architecture (React)', 'Props, state, hooks, dan modularisasi antarmuka.', 'core', 'important', 1),
-      ('IF2407', 'REST API Integration & Auth', 'Konsumsi API, autentikasi token, dan penanganan error.', 'core', 'advanced', 2),
-
-      -- IF2408: Matematika Diskrit & Statistika
-      ('IF2408', 'Logika Proposisional & Himpunan', 'Tabel kebenaran, ekuivalensi logika, dan operasi himpunan.', 'fundamental', 'fundamental', 1),
-      ('IF2408', 'Relasi, Fungsi & Kombinatorika', 'Sifat relasi, fungsi bijektif, permutasi, dan kombinasi.', 'core', 'important', 1),
-      ('IF2408', 'Teori Graf Dasar', 'Derajat simpul, jalur, sirkuit, dan graf berarah/tak berarah.', 'core', 'important', 2),
-      ('IF2408', 'Probabilitas & Statistika Deskriptif', 'Mean, varians, distribusi probabilitas, dan interpretasi data.', 'core', 'advanced', 3)
+      ('INF622202', 'Variabel, Percabangan & Perulangan', 'Bisa bikin program kecil tanpa nyontek.', 'fundamental', 'fundamental', 1),
+      ('INF622202', 'Function, Array & String', 'Parameter, return value, dan olah kumpulan data.', 'fundamental', 'fundamental', 2),
+      ('INF622202', 'Referensi & Struktur Program', 'Beda nilai dan referensi, scope, baca pesan error.', 'fundamental', 'fundamental', 3),
+      ('INF622202', 'Class, Object & Encapsulation', 'Atribut, method, constructor, access modifier.', 'core', 'important', 1),
+      ('INF622202', 'Inheritance, Polymorphism & Interface', 'Pewarisan, overriding, abstraksi.', 'core', 'important', 2),
+      ('INF622204', 'Flowchart & Dekomposisi Masalah', 'Pecah masalah jadi langkah dan modul.', 'fundamental', 'fundamental', 1),
+      ('INF622204', 'Git Dasar', 'Commit, branch, merge.', 'fundamental', 'fundamental', 2),
+      ('INF622204', 'Dasar Basis Data & ERD', 'Entitas, relasi, tabel.', 'fundamental', 'fundamental', 3),
+      ('INF622204', 'SDLC & Agile', 'Waterfall, Scrum, dan kapan dipakai.', 'core', 'important', 1),
+      ('INF622204', 'Requirement & UML', 'Use case, class, dan sequence diagram.', 'core', 'important', 2),
+      ('INF622206', 'Dasar Jaringan (TCP/IP, HTTP, DNS)', 'Alur data dari client ke server.', 'fundamental', 'fundamental', 1),
+      ('INF622206', 'Linux CLI & Permission', 'Navigasi, hak akses, proses.', 'fundamental', 'fundamental', 2),
+      ('INF622206', 'Biner, Hex & Modulo', 'Bekal untuk memahami kriptografi.', 'fundamental', 'fundamental', 3),
+      ('INF622206', 'CIA Triad & Ancaman Umum', 'Kerahasiaan, integritas, ketersediaan.', 'core', 'important', 1),
+      ('INF622206', 'Kriptografi & Autentikasi', 'Enkripsi, hashing, pengelolaan password.', 'core', 'important', 2),
+      ('INF622208', 'Process, Thread & Concurrency', 'Konsep dasar sistem operasi dan race condition.', 'fundamental', 'fundamental', 1),
+      ('INF622208', 'Jaringan & Client-Server', 'IP, port, request-response.', 'fundamental', 'fundamental', 2),
+      ('INF622208', 'API & Format Data', 'HTTP dan JSON.', 'fundamental', 'fundamental', 3),
+      ('INF622208', 'Komunikasi Antar Proses', 'RPC dan message queue.', 'core', 'important', 1),
+      ('INF622208', 'Replikasi & Konsistensi', 'Toleransi kegagalan dan CAP.', 'core', 'important', 2),
+      ('INF622210', 'Python Dasar', 'Fungsi, list, dictionary.', 'fundamental', 'fundamental', 1),
+      ('INF622210', 'Probabilitas & Aljabar Linear Dasar', 'Peluang, Bayes, vektor, matriks.', 'fundamental', 'fundamental', 2),
+      ('INF622210', 'Dasar AI & Searching', 'BFS, DFS, heuristik.', 'fundamental', 'fundamental', 3),
+      ('INF622210', 'Machine Learning Dasar', 'Training, testing, overfitting.', 'core', 'important', 1),
+      ('INF622210', 'Neural Network', 'Neuron, bobot, fungsi aktivasi.', 'core', 'important', 2),
+      ('INF622212', 'Prinsip Desain Antarmuka', 'Hierarki, konsistensi, feedback.', 'fundamental', 'fundamental', 1),
+      ('INF622212', 'Wireframe & Prototype', 'Sketsa alur di kertas atau Figma.', 'fundamental', 'fundamental', 2),
+      ('INF622212', 'Usability Heuristics & Evaluasi', 'Heuristik Nielsen dan usability testing.', 'core', 'important', 1),
+      ('INF622212', 'User Research', 'Persona dan task analysis.', 'core', 'important', 2),
+      ('INF622214', 'Vektor & Matriks', 'Operasi dasar dan perkalian matriks.', 'fundamental', 'fundamental', 1),
+      ('INF622214', 'Trigonometri & Koordinat', 'Sin, cos, sudut, sistem koordinat.', 'fundamental', 'fundamental', 2),
+      ('INF622214', 'Loop & Array 2D', 'Piksel sebagai grid.', 'fundamental', 'fundamental', 3),
+      ('INF622214', 'Transformasi 2D & 3D', 'Translasi, rotasi, skala, proyeksi.', 'core', 'important', 1),
+      ('INF622214', 'Rendering & Visualisasi Data', 'Rasterisasi, warna, pemilihan grafik.', 'core', 'important', 2),
+      ('INF622216', 'Statistika Deskriptif', 'Mean, median, varians, distribusi.', 'fundamental', 'fundamental', 1),
+      ('INF622216', 'SQL Dasar', 'Select, join, group by.', 'fundamental', 'fundamental', 2),
+      ('INF622216', 'Python & Tabel Data', 'Baca dan bersihkan data CSV.', 'fundamental', 'fundamental', 3),
+      ('INF622216', 'Preprocessing Data', 'Missing value, normalisasi.', 'core', 'important', 1),
+      ('INF622216', 'Classification, Clustering & Association', 'Teknik utama data mining.', 'core', 'important', 2)
   )
   insert into public.topics (user_id, course_id, title, description, level, priority, status, sort_order)
   select

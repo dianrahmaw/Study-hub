@@ -1,19 +1,19 @@
 export const TOPIC_LEVELS = [
-  { value: 'fundamental', label: 'Fundamental Level' },
-  { value: 'core', label: 'Semester 4 Core Materials' },
+  { value: 'fundamental', label: 'Fundamentals' },
+  { value: 'core', label: 'Core topics' },
 ]
 
 export const TOPIC_PRIORITIES = [
-  { value: 'fundamental', label: 'Fundamental' },
+  { value: 'fundamental', label: 'Basic' },
   { value: 'important', label: 'Important' },
   { value: 'advanced', label: 'Advanced' },
 ]
 
 export const TOPIC_STATUSES = [
-  { value: 'not_started', label: 'Not Started' },
-  { value: 'in_progress', label: 'In Progress' },
+  { value: 'not_started', label: 'Not started' },
+  { value: 'in_progress', label: 'In progress' },
   { value: 'understood', label: 'Understood' },
-  { value: 'needs_review', label: 'Needs Review' },
+  { value: 'needs_review', label: 'Needs review' },
 ]
 
 export const RESOURCE_CATEGORIES = [
@@ -29,8 +29,8 @@ export const TASK_CATEGORIES = [
   { value: 'assignment', label: 'Assignment' },
   { value: 'project', label: 'Project' },
   { value: 'quiz', label: 'Quiz' },
-  { value: 'midterm_exam', label: 'Midterm Exam' },
-  { value: 'final_exam', label: 'Final Exam' },
+  { value: 'midterm_exam', label: 'Midterm' },
+  { value: 'final_exam', label: 'Final exam' },
   { value: 'presentation', label: 'Presentation' },
   { value: 'other', label: 'Other' },
 ]
@@ -42,98 +42,100 @@ export const TASK_PRIORITIES = [
 ]
 
 export const TASK_STATUSES = [
-  { value: 'todo', label: 'To Do' },
-  { value: 'in_progress', label: 'In Progress' },
+  { value: 'todo', label: 'To do' },
+  { value: 'in_progress', label: 'In progress' },
   { value: 'completed', label: 'Completed' },
 ]
 
 export const TASK_FILTER_TABS = [
   { value: 'all', label: 'All' },
-  { value: 'todo', label: 'To Do' },
-  { value: 'in_progress', label: 'In Progress' },
+  { value: 'todo', label: 'To do' },
+  { value: 'in_progress', label: 'In progress' },
   { value: 'completed', label: 'Completed' },
   { value: 'overdue', label: 'Overdue' },
 ]
 
 export const EVENT_CATEGORIES = [
-  { value: 'assignment_deadline', label: 'Assignment Deadline', tone: 'bg-[#F5E1DA] text-[#8A422D]' },
-  { value: 'project_deadline', label: 'Project Deadline', tone: 'bg-[#F5E1DA] text-[#7A3220]' },
-  { value: 'quiz', label: 'Quiz', tone: 'bg-[#F7ECD5] text-[#7A5A1E]' },
-  { value: 'uts', label: 'UTS', tone: 'bg-[#F5E1DA] text-[#8A422D]' },
-  { value: 'uas', label: 'UAS', tone: 'bg-[#F5E1DA] text-[#6E2C1B]' },
-  { value: 'presentation', label: 'Presentation', tone: 'bg-[#F7ECD5] text-[#8A5A14]' },
-  { value: 'study_schedule', label: 'Study Schedule', tone: 'bg-[#E3EDE4] text-[#2F5E38]' },
-  { value: 'other', label: 'Other', tone: 'bg-[#EFE8DF] text-[#5C4534]' },
+  { value: 'assignment_deadline', label: 'Assignment deadline', tone: 'bg-bad-bg text-bad-ink' },
+  { value: 'project_deadline', label: 'Project deadline', tone: 'bg-bad-bg text-bad-ink' },
+  { value: 'quiz', label: 'Quiz', tone: 'bg-warn-bg text-warn-ink' },
+  { value: 'uts', label: 'Midterm exam', tone: 'bg-bad-bg text-bad-ink' },
+  { value: 'uas', label: 'Final exam', tone: 'bg-bad-bg text-bad-ink' },
+  { value: 'presentation', label: 'Presentation', tone: 'bg-warn-bg text-warn-ink' },
+  { value: 'study_schedule', label: 'Study session', tone: 'bg-ok-bg text-ok-ink' },
+  { value: 'other', label: 'Other', tone: 'bg-surface-subtle text-ink-muted' },
 ]
 
 export const TIMER_PRESETS = [25, 45, 60]
 
-// Template 8 mata kuliah Informatika Semester 4 (Total 21 SKS)
-// Dapat diubah kapan saja agar sesuai dengan KRS asli.
+// Template for 8 Informatics Semester 4 courses (21 credits total).
+// Editable anytime to match your real schedule.
 export const STARTER_COURSES = [
-  { code: 'IF2401', name: 'Pemrograman Berorientasi Objek', credits: 3, sort_order: 1 },
-  { code: 'IF2402', name: 'Basis Data', credits: 3, sort_order: 2 },
-  { code: 'IF2403', name: 'Struktur Data & Algoritma', credits: 3, sort_order: 3 },
-  { code: 'IF2404', name: 'Sistem Operasi', credits: 3, sort_order: 4 },
-  { code: 'IF2405', name: 'Jaringan Komputer', credits: 3, sort_order: 5 },
-  { code: 'IF2406', name: 'Rekayasa Perangkat Lunak', credits: 2, sort_order: 6 },
-  { code: 'IF2407', name: 'Pemrograman Web', credits: 2, sort_order: 7 },
-  { code: 'IF2408', name: 'Matematika Diskrit & Statistika', credits: 2, sort_order: 8 },
+  { code: 'INF622202', name: 'Object-Oriented Programming', credits: 3, sort_order: 1 },
+  { code: 'INF622204', name: 'Software Engineering', credits: 3, sort_order: 2 },
+  { code: 'INF622206', name: 'Computer Systems Security', credits: 3, sort_order: 3 },
+  { code: 'INF622208', name: 'Distributed Systems', credits: 2, sort_order: 4 },
+  { code: 'INF622210', name: 'Advanced Artificial Intelligence', credits: 2, sort_order: 5 },
+  { code: 'INF622212', name: 'Human-Computer Interaction', credits: 3, sort_order: 6 },
+  { code: 'INF622214', name: 'Computer Graphics & Visualization', credits: 3, sort_order: 7 },
+  { code: 'INF622216', name: 'Data Mining', credits: 2, sort_order: 8 },
 ]
 
 export const STARTER_TOPICS = {
-  IF2401: [
-    { title: 'Dasar Pemrograman & Tipe Data', description: 'Review variabel, percabangan, perulangan, dan fungsi.', level: 'fundamental', priority: 'fundamental', sort_order: 1 },
-    { title: 'Array, String & Method', description: 'Manipulasi koleksi sederhana dan pemisahan logika ke fungsi.', level: 'fundamental', priority: 'fundamental', sort_order: 2 },
-    { title: 'Class, Object & Constructor', description: 'Konsep cetak biru objek, atribut, method, dan inisialisasi.', level: 'core', priority: 'important', sort_order: 1 },
-    { title: 'Encapsulation & Access Modifier', description: 'Pembatasan akses data menggunakan private, protected, dan public.', level: 'core', priority: 'important', sort_order: 2 },
-    { title: 'Inheritance, Polymorphism & Abstraction', description: 'Pewarisan kelas, overriding, abstract class, dan interface.', level: 'core', priority: 'advanced', sort_order: 3 },
+  INF622202: [
+    { title: 'Variables, Conditionals & Loops', description: 'Write small programs from scratch without copying.', level: 'fundamental', priority: 'fundamental', sort_order: 1 },
+    { title: 'Functions, Arrays & Strings', description: 'Parameters, return values, and basic data collections.', level: 'fundamental', priority: 'fundamental', sort_order: 2 },
+    { title: 'References & Program Structure', description: 'Value vs reference, scope, and reading error messages.', level: 'fundamental', priority: 'fundamental', sort_order: 3 },
+    { title: 'Classes, Objects & Encapsulation', description: 'Attributes, methods, constructors, and access modifiers.', level: 'core', priority: 'important', sort_order: 1 },
+    { title: 'Inheritance, Polymorphism & Interfaces', description: 'Subclassing, overriding, and abstraction.', level: 'core', priority: 'important', sort_order: 2 },
   ],
-  IF2402: [
-    { title: 'Model Data & ERD Dasar', description: 'Entitas, atribut, relasi, dan kardinalitas dasar.', level: 'fundamental', priority: 'fundamental', sort_order: 1 },
-    { title: 'Dasar SQL (DDL & DML)', description: 'Membuat tabel, insert, update, delete, dan select sederhana.', level: 'fundamental', priority: 'fundamental', sort_order: 2 },
-    { title: 'Normalisasi Basis Data (1NF–3NF)', description: 'Menghilangkan redundansi dan anomali data.', level: 'core', priority: 'important', sort_order: 1 },
-    { title: 'Join, Subquery & Aggregation', description: 'Penggabungan tabel kompleks dan analisis query.', level: 'core', priority: 'important', sort_order: 2 },
-    { title: 'Transaction, ACID & Indexing', description: 'Integritas transaksi, concurrency, dan optimasi query.', level: 'core', priority: 'advanced', sort_order: 3 },
+  INF622204: [
+    { title: 'Flowcharts & Problem Decomposition', description: 'Break problems into clear steps and modules.', level: 'fundamental', priority: 'fundamental', sort_order: 1 },
+    { title: 'Git Basics', description: 'Commit, branch, and merge workflows.', level: 'fundamental', priority: 'fundamental', sort_order: 2 },
+    { title: 'Database Basics & ERD', description: 'Entities, relationships, and tables.', level: 'fundamental', priority: 'fundamental', sort_order: 3 },
+    { title: 'SDLC & Agile', description: 'Waterfall, Scrum, and when to use each.', level: 'core', priority: 'important', sort_order: 1 },
+    { title: 'Requirements & UML', description: 'Use case, class, and sequence diagrams.', level: 'core', priority: 'important', sort_order: 2 },
   ],
-  IF2403: [
-    { title: 'Kompleksitas Waktu & Ruang (Big-O)', description: 'Analisis efisiensi algoritma secara asimtotik.', level: 'fundamental', priority: 'fundamental', sort_order: 1 },
-    { title: 'Rekursi & Pointer/Referensi', description: 'Konsep base case, recursive case, dan manajemen referensi.', level: 'fundamental', priority: 'fundamental', sort_order: 2 },
-    { title: 'Linked List, Stack & Queue', description: 'Implementasi dan penggunaan struktur data linear.', level: 'core', priority: 'important', sort_order: 1 },
-    { title: 'Tree, BST & Heap', description: 'Traversal pohon biner dan struktur data prioritas.', level: 'core', priority: 'important', sort_order: 2 },
-    { title: 'Graph & Shortest Path', description: 'BFS, DFS, serta algoritma pencarian jalur terpendek.', level: 'core', priority: 'advanced', sort_order: 3 },
+  INF622206: [
+    { title: 'Networking Basics (TCP/IP, HTTP, DNS)', description: 'How data travels between client and server.', level: 'fundamental', priority: 'fundamental', sort_order: 1 },
+    { title: 'Linux CLI & Permissions', description: 'Navigation, access rights, and processes.', level: 'fundamental', priority: 'fundamental', sort_order: 2 },
+    { title: 'Binary, Hex & Modulo', description: 'Math foundations for cryptography.', level: 'fundamental', priority: 'fundamental', sort_order: 3 },
+    { title: 'CIA Triad & Common Threats', description: 'Confidentiality, integrity, and availability.', level: 'core', priority: 'important', sort_order: 1 },
+    { title: 'Cryptography & Authentication', description: 'Encryption, hashing, and password handling.', level: 'core', priority: 'important', sort_order: 2 },
   ],
-  IF2404: [
-    { title: 'Arsitektur Komputer Dasar', description: 'Interaksi CPU, memori, register, dan perangkat I/O.', level: 'fundamental', priority: 'fundamental', sort_order: 1 },
-    { title: 'Pengenalan CLI Linux', description: 'Navigasi direktori, permission file, dan manajemen proses dasar.', level: 'fundamental', priority: 'fundamental', sort_order: 2 },
-    { title: 'Process, Thread & CPU Scheduling', description: 'Siklus hidup proses dan algoritma penjadwalan CPU.', level: 'core', priority: 'important', sort_order: 1 },
-    { title: 'Synchronization & Deadlock', description: 'Race condition, mutex, semaphore, dan pencegahan deadlock.', level: 'core', priority: 'advanced', sort_order: 2 },
-    { title: 'Memory Management & Virtual Memory', description: 'Paging, segmentation, dan page replacement.', level: 'core', priority: 'important', sort_order: 3 },
+  INF622208: [
+    { title: 'Processes, Threads & Concurrency', description: 'OS basics and race conditions.', level: 'fundamental', priority: 'fundamental', sort_order: 1 },
+    { title: 'Networks & Client-Server', description: 'IP addresses, ports, and request-response.', level: 'fundamental', priority: 'fundamental', sort_order: 2 },
+    { title: 'APIs & Data Formats', description: 'HTTP and JSON basics.', level: 'fundamental', priority: 'fundamental', sort_order: 3 },
+    { title: 'Inter-Process Communication', description: 'RPC and message queues.', level: 'core', priority: 'important', sort_order: 1 },
+    { title: 'Replication & Consistency', description: 'Fault tolerance and the CAP theorem.', level: 'core', priority: 'important', sort_order: 2 },
   ],
-  IF2405: [
-    { title: 'Konsep Dasar Jaringan & Topologi', description: 'LAN, WAN, bandwidth, latency, dan perangkat jaringan.', level: 'fundamental', priority: 'fundamental', sort_order: 1 },
-    { title: 'Sistem Bilangan Biner & IPv4 Dasar', description: 'Konversi biner-desimal untuk pemahaman alamat IP.', level: 'fundamental', priority: 'fundamental', sort_order: 2 },
-    { title: 'Model OSI & TCP/IP', description: 'Lapisan protokol jaringan dan enkapsulasi paket.', level: 'core', priority: 'important', sort_order: 1 },
-    { title: 'Subnetting & Routing Dasar', description: 'Perhitungan CIDR, subnet mask, dan static/dynamic routing.', level: 'core', priority: 'important', sort_order: 2 },
-    { title: 'HTTP, DNS & Keamanan Jaringan', description: 'Protokol application layer dan konsep keamanan dasar.', level: 'core', priority: 'advanced', sort_order: 3 },
+  INF622210: [
+    { title: 'Python Basics', description: 'Functions, lists, and dictionaries.', level: 'fundamental', priority: 'fundamental', sort_order: 1 },
+    { title: 'Probability & Linear Algebra', description: 'Bayes rule, vectors, and matrices.', level: 'fundamental', priority: 'fundamental', sort_order: 2 },
+    { title: 'AI Basics & Search', description: 'BFS, DFS, and heuristics.', level: 'fundamental', priority: 'fundamental', sort_order: 3 },
+    { title: 'Machine Learning Basics', description: 'Training, testing, and overfitting.', level: 'core', priority: 'important', sort_order: 1 },
+    { title: 'Neural Networks', description: 'Neurons, weights, and activation functions.', level: 'core', priority: 'important', sort_order: 2 },
   ],
-  IF2406: [
-    { title: 'Siklus Hidup Perangkat Lunak (SDLC)', description: 'Perbedaan Waterfall, Iterative, dan Agile/Scrum.', level: 'fundamental', priority: 'fundamental', sort_order: 1 },
-    { title: 'Requirement Engineering & User Story', description: 'Menggali kebutuhan fungsional dan non-fungsional.', level: 'core', priority: 'important', sort_order: 1 },
-    { title: 'UML Diagram (Use Case, Class, Sequence)', description: 'Pemodelan arsitektur dan alur sistem perangkat lunak.', level: 'core', priority: 'important', sort_order: 2 },
-    { title: 'Testing & Software Quality', description: 'Unit testing, integration testing, dan manajemen bug.', level: 'core', priority: 'advanced', sort_order: 3 },
+  INF622212: [
+    { title: 'UI Design Principles', description: 'Hierarchy, consistency, and feedback.', level: 'fundamental', priority: 'fundamental', sort_order: 1 },
+    { title: 'Wireframes & Prototypes', description: 'Sketch user flows on paper or in Figma.', level: 'fundamental', priority: 'fundamental', sort_order: 2 },
+    { title: 'Usability Heuristics & Evaluation', description: 'Nielsen heuristics and usability testing.', level: 'core', priority: 'important', sort_order: 1 },
+    { title: 'User Research', description: 'Personas and task analysis.', level: 'core', priority: 'important', sort_order: 2 },
   ],
-  IF2407: [
-    { title: 'HTML Semantik & CSS Layout', description: 'Struktur dokumen aksesibel, Flexbox, dan Grid.', level: 'fundamental', priority: 'fundamental', sort_order: 1 },
-    { title: 'JavaScript ES6+ & DOM', description: 'Async/await, array methods, fetch API, dan event handling.', level: 'fundamental', priority: 'fundamental', sort_order: 2 },
-    { title: 'Component-Based Architecture (React)', description: 'Props, state, hooks, dan modularisasi antarmuka.', level: 'core', priority: 'important', sort_order: 1 },
-    { title: 'REST API Integration & Auth', description: 'Konsumsi API, autentikasi token, dan penanganan error.', level: 'core', priority: 'advanced', sort_order: 2 },
+  INF622214: [
+    { title: 'Vectors & Matrices', description: 'Basic operations and matrix multiplication.', level: 'fundamental', priority: 'fundamental', sort_order: 1 },
+    { title: 'Trigonometry & Coordinates', description: 'Sin, cos, angles, and coordinate systems.', level: 'fundamental', priority: 'fundamental', sort_order: 2 },
+    { title: 'Loops & 2D Arrays', description: 'Working with pixels as a grid.', level: 'fundamental', priority: 'fundamental', sort_order: 3 },
+    { title: '2D & 3D Transformations', description: 'Translation, rotation, scaling, and projection.', level: 'core', priority: 'important', sort_order: 1 },
+    { title: 'Rendering & Data Visualization', description: 'Rasterization, color, and choosing charts.', level: 'core', priority: 'important', sort_order: 2 },
   ],
-  IF2408: [
-    { title: 'Logika Proposisional & Himpunan', description: 'Tabel kebenaran, ekuivalensi logika, dan operasi himpunan.', level: 'fundamental', priority: 'fundamental', sort_order: 1 },
-    { title: 'Relasi, Fungsi & Kombinatorika', description: 'Sifat relasi, fungsi bijektif, permutasi, dan kombinasi.', level: 'core', priority: 'important', sort_order: 1 },
-    { title: 'Teori Graf Dasar', description: 'Derajat simpul, jalur, sirkuit, dan graf berarah/tak berarah.', level: 'core', priority: 'important', sort_order: 2 },
-    { title: 'Probabilitas & Statistika Deskriptif', description: 'Mean, varians, distribusi probabilitas, dan interpretasi data.', level: 'core', priority: 'advanced', sort_order: 3 },
+  INF622216: [
+    { title: 'Descriptive Statistics', description: 'Mean, median, variance, and distributions.', level: 'fundamental', priority: 'fundamental', sort_order: 1 },
+    { title: 'SQL Basics', description: 'SELECT, JOIN, and GROUP BY.', level: 'fundamental', priority: 'fundamental', sort_order: 2 },
+    { title: 'Python & Tabular Data', description: 'Load and clean CSV datasets.', level: 'fundamental', priority: 'fundamental', sort_order: 3 },
+    { title: 'Data Preprocessing', description: 'Missing values and normalization.', level: 'core', priority: 'important', sort_order: 1 },
+    { title: 'Classification, Clustering & Association', description: 'Core data mining techniques.', level: 'core', priority: 'important', sort_order: 2 },
   ],
 }
 

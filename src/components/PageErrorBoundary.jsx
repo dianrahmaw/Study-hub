@@ -10,7 +10,7 @@ export class PageErrorBoundary extends Component {
   static getDerivedStateFromError(error) {
     return {
       hasError: true,
-      errorMessage: error instanceof Error ? error.message : 'Gagal memuat halaman.',
+      errorMessage: error instanceof Error ? error.message : 'Unable to load this page.',
     }
   }
 
@@ -30,25 +30,27 @@ export class PageErrorBoundary extends Component {
     )
 
     return (
-      <section className="rounded-2xl border border-[#EAE3D9] bg-white p-6 text-center space-y-3">
-        <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-[#F5E1DA] text-[#8A422D]">
+      <section className="rounded-xl border border-line bg-surface p-6 text-center space-y-3">
+        <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg bg-bad-bg text-bad-ink">
           <AlertCircle className="h-5 w-5" />
         </div>
-        <h2 className="text-base font-semibold text-[#3B2F2F]">
-          {isChunkError ? 'Halaman gagal dimuat karena koneksi terputus' : 'Terjadi kesalahan saat memuat halaman'}
-        </h2>
-        <p className="mx-auto max-w-md text-xs text-[#8C7A6B]">
+        <h2 className="text-base font-semibold text-ink">
           {isChunkError
-            ? 'Periksa koneksi internet Anda lalu muat ulang halaman.'
+            ? 'This page could not load because the connection dropped'
+            : 'Something went wrong loading this page'}
+        </h2>
+        <p className="mx-auto max-w-md text-sm text-ink-muted">
+          {isChunkError
+            ? 'Check your internet connection and reload the page.'
             : this.state.errorMessage}
         </p>
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#7A5C46] px-4 py-2 text-xs font-semibold text-white hover:bg-[#674C39] transition cursor-pointer"
+          className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-ink hover:bg-accent-hover transition cursor-pointer"
         >
-          <RefreshCw className="h-3.5 w-3.5" />
-          Muat Ulang Halaman
+          <RefreshCw className="h-4 w-4" />
+          Reload page
         </button>
       </section>
     )

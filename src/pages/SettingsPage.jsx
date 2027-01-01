@@ -7,12 +7,11 @@ import {
   Moon,
   RotateCcw,
   Save,
-  Sliders,
   Sun,
   Upload,
-  User,
 } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
+import { useLanguage } from '../hooks/useLanguage'
 import { useToast } from '../hooks/useToast'
 import {
   fetchProfile,
@@ -27,10 +26,16 @@ import {
   parseAndValidateBackup,
   resetUserData,
 } from '../lib/backup'
+import { applyTheme } from '../lib/theme'
+import { LanguageSwitch } from '../components/LanguageSwitch'
 import { Modal } from '../components/Modal'
+
+const inputCls =
+  'w-full rounded-lg border border-line bg-surface px-3 py-2 text-base sm:text-sm text-ink placeholder:text-ink-muted/70 focus:border-accent focus:outline-none transition'
 
 export function SettingsPage() {
   const { user } = useAuth()
+  const { t } = useLanguage()
   const toast = useToast()
   const userId = user?.id
   const fileInputRef = useRef(null)
@@ -38,24 +43,20 @@ export function SettingsPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  // Profile form
   const [fullName, setFullName] = useState('')
   const [semester, setSemester] = useState(4)
   const [academicYear, setAcademicYear] = useState('2026/2027')
   const [savingProfile, setSavingProfile] = useState(false)
 
-  // Preferences form
   const [dailyTarget, setDailyTarget] = useState(120)
   const [defaultTimer, setDefaultTimer] = useState(25)
   const [theme, setTheme] = useState('light')
   const [savingPrefs, setSavingPrefs] = useState(false)
 
-  // Backup / Restore state
   const [exporting, setExporting] = useState(false)
-  const [importPreview, setImportPreview] = useState(null) // { payload, counts, fileName }
+  const [importPreview, setImportPreview] = useState(null)
   const [importing, setImporting] = useState(false)
 
-  // Reset confirmation
   const [resetModalOpen, setResetModalOpen] = useState(false)
   const [resetConfirmText, setResetConfirmText] = useState('')
   const [resetting, setResetting] = useState(false)
@@ -77,13 +78,13 @@ export function SettingsPage() {
           setDefaultTimer(settingsData.default_timer ?? 25)
           const nextTheme = settingsData.theme === 'dark' ? 'dark' : 'light'
           setTheme(nextTheme)
-          document.documentElement.dataset.theme = nextTheme
+          applyTheme(nextTheme)
         }
         setError('')
       })
       .catch((err) => {
         if (cancelled) return
-        setError(err instanceof Error ? err.message : 'Gagal memuat pengaturan akun.')
+        setError(err instanceof Error ? err.message : t.settings.loadError)
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -92,7 +93,7 @@ export function SettingsPage() {
     return () => {
       cancelled = true
     }
-  }, [userId])
+  }, [userId, t.settings.loadError])
 
   async function handleSaveProfile(event) {
     event.preventDefault()
@@ -104,9 +105,9 @@ export function SettingsPage() {
         semester,
         academic_year: academicYear,
       })
-      toast.success('Profil berhasil disimpan.')
+      toast.success(t.settings.profileSaved)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Gagal menyimpan profil.')
+      toast.error(err instanceof Error ? err.message : t.settings.profileError)
     } finally {
       setSavingProfile(false)
     }
@@ -122,10 +123,10 @@ export function SettingsPage() {
         default_timer: defaultTimer,
         theme,
       })
-      document.documentElement.dataset.theme = saved.theme
-      toast.success('Preferensi belajar & tampilan berhasil disimpan.')
+      applyTheme(saved.theme)
+      toast.success(t.settings.prefsSaved)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Gagal menyimpan preferensi.')
+      toast.error(err instanceof Error ? err.message : t.settings.prefsError)
     } finally {
       setSavingPrefs(false)
     }
@@ -137,9 +138,9 @@ export function SettingsPage() {
     try {
       const backup = await exportAllUserData(userId)
       downloadBackupJson(backup)
-      toast.success('Backup JSON berhasil diunduh.')
+      toast.success(t.settings.exported)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Gagal mengekspor data.')
+      toast.error(err instanceof Error ? err.message : t.settings.exportError)
     } finally {
       setExporting(false)
     }
@@ -164,7 +165,7 @@ export function SettingsPage() {
       })
     }
     reader.onerror = () => {
-      toast.error('Gagal membaca file JSON.')
+      toast.error(t.settings.readError)
     }
     reader.readAsText(file)
   }
@@ -175,8 +176,7 @@ export function SettingsPage() {
     try {
       await importUserData(userId, importPreview.payload)
       setImportPreview(null)
-      toast.success('Import JSON selesai tanpa menghapus data lama.')
-      // Refresh local form values in case profile/settings were imported
+      toast.success(t.settings.imported)
       const [profileData, settingsData] = await Promise.all([
         fetchProfile(userId),
         fetchSettings(userId),
@@ -191,10 +191,10 @@ export function SettingsPage() {
         setDefaultTimer(settingsData.default_timer ?? 25)
         const nextTheme = settingsData.theme === 'dark' ? 'dark' : 'light'
         setTheme(nextTheme)
-        document.documentElement.dataset.theme = nextTheme
+        applyTheme(nextTheme)
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Gagal mengimpor backup JSON.')
+      toast.error(err instanceof Error ? err.message : t.settings.importError)
     } finally {
       setImporting(false)
     }
@@ -208,12 +208,12 @@ export function SettingsPage() {
       setDailyTarget(120)
       setDefaultTimer(25)
       setTheme('light')
-      document.documentElement.dataset.theme = 'light'
+      applyTheme('light')
       setResetModalOpen(false)
       setResetConfirmText('')
-      toast.success('Seluruh data akademik berhasil direset ke kondisi awal.')
+      toast.success(t.settings.resetDone)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Gagal mereset data.')
+      toast.error(err instanceof Error ? err.message : t.settings.resetError)
     } finally {
       setResetting(false)
     }
@@ -221,52 +221,46 @@ export function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      <section>
-        <h1 className="text-2xl font-bold text-[#3B2F2F]">Settings</h1>
-        <p className="mt-1 text-sm text-[#8C7A6B]">
-          Kelola profil akademik, preferensi belajar, tema tampilan, dan backup/restore JSON.
-        </p>
-      </section>
+      <header>
+        <h1 className="text-2xl font-semibold tracking-tight text-ink">{t.settings.title}</h1>
+        <p className="mt-1 text-sm text-ink-muted">{t.settings.subtitle}</p>
+      </header>
 
       {error && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-[#EAE3D9] bg-[#F5E1DA] px-4 py-3 text-sm text-[#8A422D]">
+        <div className="flex items-start gap-2.5 rounded-xl border border-bad-line bg-bad-bg px-4 py-3 text-sm text-bad-ink">
           <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
           <span>{error}</span>
         </div>
       )}
 
       {loading ? (
-        <div className="flex items-center gap-2 rounded-2xl border border-[#EAE3D9] bg-white p-8 text-sm text-[#8C7A6B]">
-          <Loader2 className="h-4 w-4 animate-spin text-[#7A5C46]" />
-          Memuat pengaturan...
+        <div className="flex items-center gap-2 rounded-xl border border-line bg-surface p-6 text-sm text-ink-muted">
+          <Loader2 className="h-4 w-4 animate-spin text-accent" />
+          {t.settings.loading}
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          {/* Profile */}
-          <section className="rounded-2xl border border-[#EAE3D9] bg-white p-5 sm:p-6">
-            <div className="flex items-center gap-2 mb-4">
-              <User className="h-4 w-4 text-[#7A5C46]" />
-              <h2 className="text-base font-semibold text-[#3B2F2F]">Profile</h2>
-            </div>
+          <section className="rounded-xl border border-line bg-surface p-5 space-y-4">
+            <h2 className="text-base font-semibold text-ink">{t.settings.profileTitle}</h2>
             <form onSubmit={handleSaveProfile} className="space-y-4">
               <div>
-                <label htmlFor="prof-name" className="block text-xs font-medium text-[#3B2F2F] mb-1">
-                  User Name
+                <label htmlFor="prof-name" className="block text-sm font-medium text-ink mb-1">
+                  {t.settings.fullName}
                 </label>
                 <input
                   id="prof-name"
                   type="text"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Nama lengkap"
-                  className="w-full rounded-xl border border-[#EAE3D9] bg-[#FAF8F5]/60 px-3 py-2 text-sm focus:border-[#7A5C46] focus:bg-white focus:outline-none"
+                  placeholder={t.settings.namePlaceholder}
+                  className={inputCls}
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="prof-sem" className="block text-xs font-medium text-[#3B2F2F] mb-1">
-                    Semester
+                  <label htmlFor="prof-sem" className="block text-sm font-medium text-ink mb-1">
+                    {t.settings.semester}
                   </label>
                   <input
                     id="prof-sem"
@@ -275,12 +269,12 @@ export function SettingsPage() {
                     max={14}
                     value={semester}
                     onChange={(e) => setSemester(e.target.value)}
-                    className="w-full rounded-xl border border-[#EAE3D9] bg-[#FAF8F5]/60 px-3 py-2 text-sm focus:border-[#7A5C46] focus:bg-white focus:outline-none"
+                    className={inputCls}
                   />
                 </div>
                 <div>
-                  <label htmlFor="prof-year" className="block text-xs font-medium text-[#3B2F2F] mb-1">
-                    Academic Year
+                  <label htmlFor="prof-year" className="block text-sm font-medium text-ink mb-1">
+                    {t.settings.academicYear}
                   </label>
                   <input
                     id="prof-year"
@@ -288,7 +282,7 @@ export function SettingsPage() {
                     value={academicYear}
                     onChange={(e) => setAcademicYear(e.target.value)}
                     placeholder="2026/2027"
-                    className="w-full rounded-xl border border-[#EAE3D9] bg-[#FAF8F5]/60 px-3 py-2 text-sm focus:border-[#7A5C46] focus:bg-white focus:outline-none"
+                    className={inputCls}
                   />
                 </div>
               </div>
@@ -296,27 +290,34 @@ export function SettingsPage() {
               <button
                 type="submit"
                 disabled={savingProfile}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#7A5C46] px-4 py-2 text-sm font-semibold text-white hover:bg-[#674C39] disabled:opacity-60 transition cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-ink hover:bg-accent-hover disabled:opacity-60 transition cursor-pointer"
               >
-                {savingProfile ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                Simpan Profil
+                {savingProfile ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Save className="h-4 w-4" />
+                )}
+                {t.settings.saveProfile}
               </button>
             </form>
           </section>
 
-          {/* Learning Preferences & Appearance */}
-          <section className="rounded-2xl border border-[#EAE3D9] bg-white p-5 sm:p-6">
-            <div className="flex items-center gap-2 mb-4">
-              <Sliders className="h-4 w-4 text-[#7A5C46]" />
-              <h2 className="text-base font-semibold text-[#3B2F2F]">
-                Learning Preferences &amp; Appearance
-              </h2>
+          <section className="rounded-xl border border-line bg-surface p-5 space-y-4">
+            <h2 className="text-base font-semibold text-ink">{t.settings.prefsTitle}</h2>
+
+            <div className="space-y-1.5 pb-1">
+              <p className="text-sm font-medium text-ink">{t.settings.langLabel}</p>
+              <p className="text-xs text-ink-muted">{t.settings.langDesc}</p>
+              <div className="pt-1">
+                <LanguageSwitch />
+              </div>
             </div>
-            <form onSubmit={handleSavePreferences} className="space-y-4">
+
+            <form onSubmit={handleSavePreferences} className="space-y-4 border-t border-line pt-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="pref-target" className="block text-xs font-medium text-[#3B2F2F] mb-1">
-                    Daily Study Target (menit)
+                  <label htmlFor="pref-target" className="block text-sm font-medium text-ink mb-1">
+                    {t.settings.dailyGoal}
                   </label>
                   <input
                     id="pref-target"
@@ -325,12 +326,12 @@ export function SettingsPage() {
                     max={720}
                     value={dailyTarget}
                     onChange={(e) => setDailyTarget(e.target.value)}
-                    className="w-full rounded-xl border border-[#EAE3D9] bg-[#FAF8F5]/60 px-3 py-2 text-sm focus:border-[#7A5C46] focus:bg-white focus:outline-none"
+                    className={inputCls}
                   />
                 </div>
                 <div>
-                  <label htmlFor="pref-timer" className="block text-xs font-medium text-[#3B2F2F] mb-1">
-                    Default Timer (menit)
+                  <label htmlFor="pref-timer" className="block text-sm font-medium text-ink mb-1">
+                    {t.settings.defaultTimer}
                   </label>
                   <input
                     id="pref-timer"
@@ -339,37 +340,43 @@ export function SettingsPage() {
                     max={180}
                     value={defaultTimer}
                     onChange={(e) => setDefaultTimer(e.target.value)}
-                    className="w-full rounded-xl border border-[#EAE3D9] bg-[#FAF8F5]/60 px-3 py-2 text-sm focus:border-[#7A5C46] focus:bg-white focus:outline-none"
+                    className={inputCls}
                   />
                 </div>
               </div>
 
               <div>
-                <p className="text-xs font-medium text-[#3B2F2F] mb-2">Appearance</p>
+                <p className="text-sm font-medium text-ink mb-2">{t.settings.theme}</p>
                 <div className="grid grid-cols-2 gap-2.5">
                   <button
                     type="button"
-                    onClick={() => setTheme('light')}
-                    className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold transition cursor-pointer ${
+                    onClick={() => {
+                      setTheme('light')
+                      applyTheme('light')
+                    }}
+                    className={`flex items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium transition cursor-pointer ${
                       theme === 'light'
-                        ? 'border-[#7A5C46] bg-[#FAF8F5] text-[#7A5C46]'
-                        : 'border-[#EAE3D9] bg-white text-[#8C7A6B]'
+                        ? 'border-accent bg-accent-soft text-accent font-semibold'
+                        : 'border-line bg-surface text-ink-muted hover:text-ink'
                     }`}
                   >
                     <Sun className="h-4 w-4" />
-                    Light Theme
+                    {t.settings.light}
                   </button>
                   <button
                     type="button"
-                    onClick={() => setTheme('dark')}
-                    className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold transition cursor-pointer ${
+                    onClick={() => {
+                      setTheme('dark')
+                      applyTheme('dark')
+                    }}
+                    className={`flex items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium transition cursor-pointer ${
                       theme === 'dark'
-                        ? 'border-[#7A5C46] bg-[#FAF8F5] text-[#7A5C46]'
-                        : 'border-[#EAE3D9] bg-white text-[#8C7A6B]'
+                        ? 'border-accent bg-accent-soft text-accent font-semibold'
+                        : 'border-line bg-surface text-ink-muted hover:text-ink'
                     }`}
                   >
                     <Moon className="h-4 w-4" />
-                    Dark Theme
+                    {t.settings.dark}
                   </button>
                 </div>
               </div>
@@ -377,46 +384,46 @@ export function SettingsPage() {
               <button
                 type="submit"
                 disabled={savingPrefs}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#7A5C46] px-4 py-2 text-sm font-semibold text-white hover:bg-[#674C39] disabled:opacity-60 transition cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-ink hover:bg-accent-hover disabled:opacity-60 transition cursor-pointer"
               >
-                {savingPrefs ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                Simpan Preferensi
+                {savingPrefs ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Save className="h-4 w-4" />
+                )}
+                {t.settings.savePrefs}
               </button>
             </form>
           </section>
 
-          {/* Data Management: Backup, Restore & Reset */}
-          <section className="rounded-2xl border border-[#EAE3D9] bg-white p-5 sm:p-6 lg:col-span-2 space-y-4">
+          <section className="rounded-xl border border-line bg-surface p-5 lg:col-span-2 space-y-4">
             <div>
-              <h2 className="text-base font-semibold text-[#3B2F2F]">Data Management</h2>
-              <p className="mt-1 text-xs text-[#8C7A6B]">
-                Ekspor seluruh 9 tabel ke JSON (schema v3.0). Proses import memvalidasi struktur,
-                menampilkan preview, menghindari duplikasi, dan tidak menghapus data lama.
-              </p>
+              <h2 className="text-base font-semibold text-ink">{t.settings.dataTitle}</h2>
+              <p className="mt-1 text-sm text-ink-muted max-w-[65ch]">{t.settings.dataDesc}</p>
             </div>
 
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap gap-2.5">
               <button
                 type="button"
                 onClick={handleExport}
                 disabled={exporting}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#7A5C46] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#674C39] disabled:opacity-60 transition cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-ink hover:bg-accent-hover disabled:opacity-60 transition cursor-pointer"
               >
                 {exporting ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
                   <Download className="h-4 w-4" />
                 )}
-                Export Backup JSON
+                {t.settings.exportBtn}
               </button>
 
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-2 rounded-xl border border-[#EAE3D9] bg-[#FAF8F5] px-4 py-2.5 text-sm font-medium text-[#3B2F2F] hover:border-[#7A5C46] transition cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-medium text-ink hover:bg-surface-subtle transition cursor-pointer"
               >
-                <Upload className="h-4 w-4 text-[#7A5C46]" />
-                Import / Restore JSON
+                <Upload className="h-4 w-4 text-accent" />
+                {t.settings.importBtn}
               </button>
               <input
                 ref={fileInputRef}
@@ -432,84 +439,73 @@ export function SettingsPage() {
                   setResetConfirmText('')
                   setResetModalOpen(true)
                 }}
-                className="inline-flex items-center gap-2 rounded-xl border border-[#E6C6BB] bg-[#F5E1DA] px-4 py-2.5 text-sm font-medium text-[#8A422D] hover:brightness-95 transition cursor-pointer sm:ml-auto"
+                className="inline-flex items-center gap-2 rounded-lg border border-bad-line bg-bad-bg px-4 py-2.5 text-sm font-medium text-bad-ink hover:opacity-90 transition cursor-pointer sm:ml-auto"
               >
                 <RotateCcw className="h-4 w-4" />
-                Reset Data Aplikasi
+                {t.settings.resetBtn}
               </button>
             </div>
           </section>
         </div>
       )}
 
-      {/* Import Preview Modal */}
       <Modal
         open={Boolean(importPreview)}
         onClose={() => setImportPreview(null)}
-        title="Preview Import Backup JSON"
+        title={t.settings.importTitle}
         subtitle={importPreview?.fileName ?? ''}
       >
         {importPreview && (
           <div className="space-y-4">
-            <div className="flex items-start gap-2 rounded-xl bg-[#E3EDE4] px-3.5 py-2.5 text-xs text-[#2F5E38]">
+            <div className="flex items-start gap-2 rounded-lg bg-ok-bg px-3.5 py-2.5 text-sm text-ok-ink">
               <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
-              <span>
-                Validasi struktur &amp; schema v3.0 berhasil. Data lama tidak dihapus sebelum proses
-                import selesai.
-              </span>
+              <span>{t.settings.importValid}</span>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-3">
               {Object.entries(importPreview.counts).map(([tableName, count]) => (
-                <div
-                  key={tableName}
-                  className="rounded-xl border border-[#EAE3D9] bg-[#FAF8F5] px-3 py-2"
-                >
-                  <p className="text-[11px] text-[#8C7A6B]">{tableName}</p>
-                  <p className="text-base font-bold text-[#3B2F2F]">{count}</p>
+                <div key={tableName} className="bg-surface px-3 py-2.5">
+                  <p className="text-xs text-ink-muted">{tableName}</p>
+                  <p className="text-base font-semibold text-ink tabular-nums">{count}</p>
                 </div>
               ))}
             </div>
 
-            <div className="flex justify-end gap-2.5 pt-1">
+            <div className="flex justify-end gap-2 pt-1">
               <button
                 type="button"
                 onClick={() => setImportPreview(null)}
                 disabled={importing}
-                className="rounded-xl border border-[#EAE3D9] px-4 py-2 text-sm font-medium text-[#3B2F2F] cursor-pointer"
+                className="rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink cursor-pointer"
               >
-                Batal
+                {t.common.cancel}
               </button>
               <button
                 type="button"
                 onClick={handleConfirmImport}
                 disabled={importing}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#7A5C46] px-4 py-2 text-sm font-semibold text-white hover:bg-[#674C39] disabled:opacity-60 cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-ink hover:bg-accent-hover disabled:opacity-60 cursor-pointer"
               >
                 {importing && <Loader2 className="h-4 w-4 animate-spin" />}
-                Konfirmasi Import
+                {t.settings.importNow}
               </button>
             </div>
           </div>
         )}
       </Modal>
 
-      {/* Reset Confirmation Modal */}
       <Modal
         open={resetModalOpen}
         onClose={() => setResetModalOpen(false)}
-        title="Reset Seluruh Data Akademik?"
-        subtitle="Tindakan ini tidak dapat dibatalkan. Export backup JSON terlebih dahulu."
+        title={t.settings.resetTitle}
+        subtitle={t.settings.resetSub}
         size="sm"
       >
         <div className="space-y-4">
-          <p className="text-xs leading-relaxed text-[#8C7A6B]">
-            Seluruh mata kuliah, topik, catatan, resource, tugas, event kalender, dan sesi belajar
-            pada akun ini akan dihapus. Akun login Supabase Auth tetap aktif.
-          </p>
+          <p className="text-sm leading-relaxed text-ink-muted">{t.settings.resetDesc}</p>
           <div>
-            <label htmlFor="reset-confirm" className="block text-xs font-medium text-[#3B2F2F] mb-1">
-              Ketik <strong>RESET</strong> untuk mengonfirmasi
+            <label htmlFor="reset-confirm" className="block text-sm font-medium text-ink mb-1">
+              {t.settings.resetConfirmLabel}
             </label>
             <input
               id="reset-confirm"
@@ -517,26 +513,26 @@ export function SettingsPage() {
               value={resetConfirmText}
               onChange={(e) => setResetConfirmText(e.target.value)}
               placeholder="RESET"
-              className="w-full rounded-xl border border-[#EAE3D9] bg-[#FAF8F5] px-3 py-2 text-sm focus:border-[#8A422D] focus:outline-none"
+              className={inputCls}
             />
           </div>
-          <div className="flex justify-end gap-2.5">
+          <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={() => setResetModalOpen(false)}
               disabled={resetting}
-              className="rounded-xl border border-[#EAE3D9] px-4 py-2 text-sm font-medium text-[#3B2F2F] cursor-pointer"
+              className="rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink cursor-pointer"
             >
-              Batal
+              {t.common.cancel}
             </button>
             <button
               type="button"
               onClick={handleConfirmReset}
               disabled={resetting || resetConfirmText.trim().toUpperCase() !== 'RESET'}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#8A422D] px-4 py-2 text-sm font-semibold text-white hover:bg-[#733524] disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-lg bg-[#B42318] px-4 py-2 text-sm font-semibold text-white hover:bg-[#912018] disabled:opacity-50 cursor-pointer"
             >
               {resetting && <Loader2 className="h-4 w-4 animate-spin" />}
-              Reset Sekarang
+              {t.settings.resetNow}
             </button>
           </div>
         </div>

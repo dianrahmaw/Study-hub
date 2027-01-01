@@ -35,17 +35,18 @@ export function ToastProvider({ children }) {
       {children}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed bottom-20 right-4 left-4 z-50 flex flex-col items-end gap-2 lg:bottom-6 lg:left-auto lg:max-w-sm"
+        style={{ bottom: 'calc(4.5rem + env(safe-area-inset-bottom, 0px))' }}
+        className="pointer-events-none fixed right-4 left-4 z-50 flex flex-col items-end gap-2 md:!bottom-6 md:left-auto md:max-w-sm"
       >
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className={`pointer-events-auto flex w-full items-start gap-2.5 rounded-xl border px-4 py-3 text-sm shadow-sm transition ${
+            className={`pointer-events-auto flex w-full items-start gap-2.5 rounded-xl border px-4 py-3 text-sm transition ${
               toast.type === 'success'
-                ? 'border-[#C8DAC9] bg-[#E3EDE4] text-[#2F5E38]'
+                ? 'border-ok-line bg-ok-bg text-ok-ink'
                 : toast.type === 'error'
-                  ? 'border-[#E6C6BB] bg-[#F5E1DA] text-[#8A422D]'
-                  : 'border-[#EAE3D9] bg-white text-[#3B2F2F]'
+                  ? 'border-bad-line bg-bad-bg text-bad-ink'
+                  : 'border-line bg-surface text-ink'
             }`}
           >
             {toast.type === 'success' ? (
@@ -53,14 +54,14 @@ export function ToastProvider({ children }) {
             ) : toast.type === 'error' ? (
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             ) : (
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#7A5C46]" />
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
             )}
             <span className="flex-1 leading-snug">{toast.message}</span>
             <button
               type="button"
               onClick={() => dismiss(toast.id)}
-              className="rounded-lg p-0.5 opacity-70 hover:opacity-100 cursor-pointer"
-              aria-label="Tutup notifikasi"
+              className="rounded p-0.5 opacity-70 hover:opacity-100 cursor-pointer"
+              aria-label="Dismiss notification"
             >
               <X className="h-3.5 w-3.5" />
             </button>

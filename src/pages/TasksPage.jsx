@@ -11,6 +11,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
+import { useLanguage } from '../hooks/useLanguage'
 import { useRealtimeSync } from '../hooks/useRealtimeSync'
 import { useToast } from '../hooks/useToast'
 import {
@@ -46,8 +47,12 @@ const EMPTY_FORM = {
   deadline: '',
 }
 
+const inputCls =
+  'w-full rounded-lg border border-line bg-surface px-3 py-2 text-base sm:text-sm text-ink placeholder:text-ink-muted/70 focus:border-accent focus:outline-none transition'
+
 export function TasksPage({ openNewOnMount = false }) {
   const { user } = useAuth()
+  const { lang, t } = useLanguage()
   const toast = useToast()
 
   const [loading, setLoading] = useState(true)
@@ -80,7 +85,7 @@ export function TasksPage({ openNewOnMount = false }) {
       })
       .catch((err) => {
         if (cancelled) return
-        setError(err instanceof Error ? err.message : 'Gagal memuat daftar tugas.')
+        setError(err instanceof Error ? err.message : t.dashboard.loadError)
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -88,7 +93,7 @@ export function TasksPage({ openNewOnMount = false }) {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [t.dashboard.loadError])
 
   const silentRefresh = useCallback(async () => {
     try {
@@ -119,7 +124,6 @@ export function TasksPage({ openNewOnMount = false }) {
         if (payload.eventType === 'DELETE') {
           setTasks((prev) => removeRowById(prev, payload.old?.id))
         } else {
-          // Refetch so joined courses(code, name) stays accurate
           silentRefresh()
         }
       }
@@ -131,18 +135,18 @@ export function TasksPage({ openNewOnMount = false }) {
     () =>
       tasks.map((task) => ({
         ...task,
-        deadlineInfo: getDeadlineInfo(task.deadline, task.status),
+        deadlineInfo: getDeadlineInfo(task.deadline, task.status, lang),
       })),
-    [tasks],
+    [tasks, lang],
   )
 
   const tabCounts = useMemo(
     () => ({
       all: enrichedTasks.length,
-      todo: enrichedTasks.filter((t) => t.status === 'todo').length,
-      in_progress: enrichedTasks.filter((t) => t.status === 'in_progress').length,
-      completed: enrichedTasks.filter((t) => t.status === 'completed').length,
-      overdue: enrichedTasks.filter((t) => t.deadlineInfo.isOverdue).length,
+      todo: enrichedTasks.filter((task) => task.status === 'todo').length,
+      in_progress: enrichedTasks.filter((task) => task.status === 'in_progress').length,
+      completed: enrichedTasks.filter((task) => task.status === 'completed').length,
+      overdue: enrichedTasks.filter((task) => task.deadlineInfo.isOverdue).length,
     }),
     [enrichedTasks],
   )
@@ -203,7 +207,7 @@ export function TasksPage({ openNewOnMount = false }) {
   async function handleSaveTask(event) {
     event.preventDefault()
     if (!form.title.trim()) {
-      toast.error('Judul tugas wajib diisi.')
+      toast.error(t.tasks.titleRequired)
       return
     }
     setSaving(true)
@@ -212,7 +216,7 @@ export function TasksPage({ openNewOnMount = false }) {
         const updated = await updateTask(editingTask.id, form)
         setTasks((prev) =>
           prev
-            .map((t) => (t.id === updated.id ? updated : t))
+            .map((item) => (item.id === updated.id ? updated : item))
             .sort((a, b) => {
               if (!a.deadline && !b.deadline) return 0
               if (!a.deadline) return 1
@@ -220,7 +224,7 @@ export function TasksPage({ openNewOnMount = false }) {
               return a.deadline.localeCompare(b.deadline)
             }),
         )
-        toast.success('Tugas diperbarui & deadline disinkronkan ke kalender.')
+        toast.success(t.tasks.savedEdit)
       } else {
         const created = await createTask(user.id, form)
         setTasks((prev) =>
@@ -231,30 +235,29 @@ export function TasksPage({ openNewOnMount = false }) {
             return a.deadline.localeCompare(b.deadline)
           }),
         )
-        toast.success('Tugas baru ditambahkan.')
+        toast.success(t.tasks.savedNew)
       }
       setModalOpen(false)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Gagal menyimpan tugas.')
+      toast.error(err instanceof Error ? err.message : t.tasks.saveError)
     } finally {
       setSaving(false)
     }
   }
 
-  // Optimistic status update with rollback
   async function handleStatusChange(task, nextStatus) {
     const previousStatus = task.status
     setTasks((prev) =>
-      prev.map((t) => (t.id === task.id ? { ...t, status: nextStatus } : t)),
+      prev.map((item) => (item.id === task.id ? { ...item, status: nextStatus } : item)),
     )
     try {
       const updated = await updateTask(task.id, { status: nextStatus })
-      setTasks((prev) => prev.map((t) => (t.id === updated.id ? updated : t)))
+      setTasks((prev) => prev.map((item) => (item.id === updated.id ? updated : item)))
     } catch (err) {
       setTasks((prev) =>
-        prev.map((t) => (t.id === task.id ? { ...t, status: previousStatus } : t)),
+        prev.map((item) => (item.id === task.id ? { ...item, status: previousStatus } : item)),
       )
-      toast.error(err instanceof Error ? err.message : 'Gagal mengubah status tugas.')
+      toast.error(err instanceof Error ? err.message : t.tasks.statusError)
     }
   }
 
@@ -263,52 +266,48 @@ export function TasksPage({ openNewOnMount = false }) {
     setDeleting(true)
     try {
       await deleteTask(deleteTarget.id)
-      setTasks((prev) => prev.filter((t) => t.id !== deleteTarget.id))
-      toast.success('Tugas dihapus.')
+      setTasks((prev) => prev.filter((item) => item.id !== deleteTarget.id))
+      toast.success(t.tasks.deleted)
       setDeleteTarget(null)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Gagal menghapus tugas.')
+      toast.error(err instanceof Error ? err.message : t.tasks.deleteError)
     } finally {
       setDeleting(false)
     }
   }
 
   const statusSelectStyle = {
-    completed: 'bg-[#E3EDE4] text-[#2F5E38] border-[#C8DAC9]',
-    in_progress: 'bg-[#F7ECD5] text-[#7A5A1E] border-[#E5CE9A]',
-    todo: 'bg-[#F5E1DA] text-[#8A422D] border-[#E6C6BB]',
+    completed: 'bg-ok-bg text-ok-ink border-ok-line',
+    in_progress: 'bg-warn-bg text-warn-ink border-warn-line',
+    todo: 'bg-surface-subtle text-ink border-line',
   }
 
   return (
     <div className="space-y-6">
-      <section className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-[#3B2F2F]">Task Manager</h1>
-          <p className="mt-1 text-sm text-[#8C7A6B]">
-            Deadline tugas tersinkronisasi otomatis ke Academic Calendar tanpa duplikasi.
-          </p>
+          <h1 className="text-2xl font-semibold tracking-tight text-ink">{t.tasks.title}</h1>
+          <p className="mt-1 text-sm text-ink-muted">{t.tasks.subtitle}</p>
         </div>
 
         <button
           type="button"
           onClick={openCreate}
-          className="self-start inline-flex items-center gap-2 rounded-xl bg-[#7A5C46] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#674C39] transition cursor-pointer sm:self-center"
+          className="self-start inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-ink hover:bg-accent-hover transition cursor-pointer sm:self-auto"
         >
           <Plus className="h-4 w-4" />
-          Add Task
+          {t.tasks.addTask}
         </button>
-      </section>
+      </header>
 
       {error && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-[#EAE3D9] bg-[#F5E1DA] px-4 py-3 text-sm text-[#8A422D]">
+        <div className="flex items-start gap-2.5 rounded-xl border border-bad-line bg-bad-bg px-4 py-3 text-sm text-bad-ink">
           <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
           <span>{error}</span>
         </div>
       )}
 
-      {/* Filters Panel */}
-      <section className="rounded-2xl border border-[#EAE3D9] bg-white p-4 space-y-4">
-        {/* Status Filter Tabs */}
+      <section className="space-y-3">
         <div className="flex gap-1.5 overflow-x-auto pb-1">
           {TASK_FILTER_TABS.map((tab) => {
             const isActive = statusTab === tab.value
@@ -317,16 +316,16 @@ export function TasksPage({ openNewOnMount = false }) {
                 key={tab.value}
                 type="button"
                 onClick={() => setStatusTab(tab.value)}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap transition cursor-pointer ${
                   isActive
-                    ? 'bg-[#7A5C46] text-white'
-                    : 'border border-[#EAE3D9] bg-[#FAF8F5] text-[#8C7A6B] hover:text-[#3B2F2F]'
+                    ? 'bg-accent text-accent-ink'
+                    : 'border border-line bg-surface text-ink-muted hover:text-ink'
                 }`}
               >
-                <span>{tab.label}</span>
+                <span>{t.labels.taskTabs[tab.value] ?? tab.label}</span>
                 <span
-                  className={`rounded-full px-1.5 py-0.5 text-[10px] ${
-                    isActive ? 'bg-white/25 text-white' : 'bg-[#EAE3D9] text-[#3B2F2F]'
+                  className={`text-xs tabular-nums ${
+                    isActive ? 'text-accent-ink/80' : 'text-ink-muted'
                   }`}
                 >
                   {tabCounts[tab.value] ?? 0}
@@ -336,98 +335,94 @@ export function TasksPage({ openNewOnMount = false }) {
           })}
         </div>
 
-        {/* Search & Secondary Filters */}
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8C7A6B]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari judul atau deskripsi..."
-              className="w-full rounded-xl border border-[#EAE3D9] bg-[#FAF8F5]/60 py-2 pl-9 pr-3 text-xs focus:border-[#7A5C46] focus:bg-white focus:outline-none"
+              placeholder={t.tasks.searchPlaceholder}
+              className={`${inputCls} pl-9`}
             />
           </div>
 
           <select
-            aria-label="Filter mata kuliah"
+            aria-label={t.tasks.allCourses}
             value={courseFilter}
             onChange={(e) => setCourseFilter(e.target.value)}
-            className="rounded-xl border border-[#EAE3D9] bg-[#FAF8F5]/60 px-3 py-2 text-xs focus:border-[#7A5C46] focus:bg-white focus:outline-none"
+            className={inputCls}
           >
-            <option value="all">Semua Mata Kuliah</option>
+            <option value="all">{t.tasks.allCourses}</option>
             {courses.map((course) => (
               <option key={course.id} value={course.id}>
-                {course.code} — {course.name}
+                {course.code} {course.name}
               </option>
             ))}
           </select>
 
           <select
-            aria-label="Filter prioritas"
+            aria-label={t.tasks.allPriorities}
             value={priorityFilter}
             onChange={(e) => setPriorityFilter(e.target.value)}
-            className="rounded-xl border border-[#EAE3D9] bg-[#FAF8F5]/60 px-3 py-2 text-xs focus:border-[#7A5C46] focus:bg-white focus:outline-none"
+            className={inputCls}
           >
-            <option value="all">Semua Prioritas</option>
+            <option value="all">{t.tasks.allPriorities}</option>
             {TASK_PRIORITIES.map((opt) => (
               <option key={opt.value} value={opt.value}>
-                {opt.label}
+                {t.labels.taskPriorities[opt.value]}
               </option>
             ))}
           </select>
 
           <select
-            aria-label="Filter kategori"
+            aria-label={t.tasks.allCategories}
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="rounded-xl border border-[#EAE3D9] bg-[#FAF8F5]/60 px-3 py-2 text-xs focus:border-[#7A5C46] focus:bg-white focus:outline-none"
+            className={inputCls}
           >
-            <option value="all">Semua Kategori</option>
+            <option value="all">{t.tasks.allCategories}</option>
             {TASK_CATEGORIES.map((opt) => (
               <option key={opt.value} value={opt.value}>
-                {opt.label}
+                {t.labels.taskCategories[opt.value]}
               </option>
             ))}
           </select>
         </div>
       </section>
 
-      {/* Task List */}
       {loading ? (
-        <div className="flex items-center gap-2 rounded-2xl border border-[#EAE3D9] bg-white p-8 text-sm text-[#8C7A6B]">
-          <Loader2 className="h-4 w-4 animate-spin text-[#7A5C46]" />
-          Memuat daftar tugas...
+        <div className="flex items-center gap-2 rounded-xl border border-line bg-surface p-6 text-sm text-ink-muted">
+          <Loader2 className="h-4 w-4 animate-spin text-accent" />
+          {t.tasks.loading}
         </div>
       ) : filteredTasks.length === 0 ? (
-        <section className="rounded-2xl border border-dashed border-[#D9C7B8] bg-white p-8 text-center">
-          <p className="text-sm font-semibold text-[#3B2F2F]">
-            {tasks.length === 0 ? 'Belum ada tugas tercatat' : 'Tidak ada tugas yang cocok dengan filter'}
+        <section className="rounded-xl border border-dashed border-line bg-surface p-8 text-center">
+          <p className="text-sm font-semibold text-ink">
+            {tasks.length === 0 ? t.tasks.emptyTitle : t.tasks.noMatchTitle}
           </p>
-          <p className="mt-1 text-xs text-[#8C7A6B]">
-            {tasks.length === 0
-              ? 'Mulai tambahkan tugas, kuis, proyek, atau jadwal UTS/UAS.'
-              : 'Ubah kata kunci pencarian atau filter status untuk melihat tugas lainnya.'}
+          <p className="mt-1 text-sm text-ink-muted">
+            {tasks.length === 0 ? t.tasks.emptySubtitle : t.tasks.noMatchSubtitle}
           </p>
           {tasks.length === 0 && (
             <button
               type="button"
               onClick={openCreate}
-              className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[#7A5C46] px-4 py-2 text-xs font-semibold text-white hover:bg-[#674C39] cursor-pointer"
+              className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-ink hover:bg-accent-hover cursor-pointer"
             >
-              <Plus className="h-3.5 w-3.5" />
-              Tambah Tugas Pertama
+              <Plus className="h-4 w-4" />
+              {t.tasks.addTask}
             </button>
           )}
         </section>
       ) : (
-        <section className="space-y-3">
+        <section className="overflow-hidden rounded-xl border border-line bg-surface divide-y divide-line">
           {filteredTasks.map((task) => {
             const isCompleted = task.status === 'completed'
             return (
               <article
                 key={task.id}
-                className="flex flex-col gap-3 rounded-2xl border border-[#EAE3D9] bg-white p-4 transition hover:border-[#D9C7B8] sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="flex items-start gap-3 min-w-0 flex-1">
                   <button
@@ -435,32 +430,32 @@ export function TasksPage({ openNewOnMount = false }) {
                     onClick={() =>
                       handleStatusChange(task, isCompleted ? 'todo' : 'completed')
                     }
-                    className="mt-0.5 shrink-0 text-[#7A5C46] hover:opacity-80 cursor-pointer"
-                    aria-label={isCompleted ? 'Tandai belum selesai' : 'Tandai selesai'}
+                    className="mt-0.5 shrink-0 cursor-pointer"
+                    aria-label={isCompleted ? t.tasks.markUndone : t.tasks.markDone}
                   >
                     {isCompleted ? (
-                      <CheckCircle2 className="h-5 w-5 text-[#2F5E38]" />
+                      <CheckCircle2 className="h-5 w-5 text-ok-ink" />
                     ) : (
-                      <Circle className="h-5 w-5 text-[#D9C7B8]" />
+                      <Circle className="h-5 w-5 text-line hover:text-accent transition" />
                     )}
                   </button>
 
                   <div className="min-w-0 flex-1">
                     <h2
                       className={`text-sm font-semibold leading-snug ${
-                        isCompleted ? 'line-through text-[#8C7A6B]' : 'text-[#3B2F2F]'
+                        isCompleted ? 'line-through text-ink-muted' : 'text-ink'
                       }`}
                     >
                       {task.title}
                     </h2>
                     {task.description && (
-                      <p className="mt-1 text-xs text-[#8C7A6B] leading-relaxed">
+                      <p className="mt-1 text-sm text-ink-muted leading-relaxed">
                         {task.description}
                       </p>
                     )}
                     <div className="mt-2 flex flex-wrap items-center gap-1.5">
                       {task.courses?.name && (
-                        <span className="inline-flex items-center rounded-full bg-[#FAF8F5] border border-[#EAE3D9] px-2.5 py-0.5 text-xs font-medium text-[#3B2F2F]">
+                        <span className="inline-flex items-center rounded-md border border-line bg-canvas px-2 py-0.5 text-xs font-medium text-ink">
                           {task.courses.code}
                         </span>
                       )}
@@ -468,45 +463,45 @@ export function TasksPage({ openNewOnMount = false }) {
                       <TaskPriorityBadge priority={task.priority} />
                       <DeadlineBadge info={task.deadlineInfo} />
                       {task.deadline && (
-                        <span className="inline-flex items-center gap-1 text-[11px] text-[#8C7A6B]">
-                          <Calendar className="h-3 w-3" />
-                          {formatShortDate(task.deadline)}
+                        <span className="inline-flex items-center gap-1 text-xs text-ink-muted tabular-nums">
+                          <Calendar className="h-3.5 w-3.5" />
+                          {formatShortDate(task.deadline, lang)}
                         </span>
                       )}
                     </div>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0 pl-8 sm:pl-0">
+                <div className="flex items-center gap-1.5 shrink-0 pl-8 sm:pl-0">
                   <select
-                    aria-label={`Status untuk ${task.title}`}
+                    aria-label={`${t.tasks.fieldStatus} ${task.title}`}
                     value={task.status}
                     onChange={(e) => handleStatusChange(task, e.target.value)}
-                    className={`rounded-xl border px-2.5 py-1.5 text-xs font-semibold focus:outline-none cursor-pointer ${
+                    className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium focus:outline-none cursor-pointer ${
                       statusSelectStyle[task.status] ?? statusSelectStyle.todo
                     }`}
                   >
                     {TASK_STATUSES.map((opt) => (
-                      <option key={opt.value} value={opt.value} className="bg-white text-[#3B2F2F]">
-                        {opt.label}
+                      <option key={opt.value} value={opt.value} className="bg-surface text-ink">
+                        {t.labels.taskStatuses[opt.value]}
                       </option>
                     ))}
                   </select>
                   <button
                     type="button"
                     onClick={() => openEdit(task)}
-                    className="rounded-lg p-1.5 text-[#8C7A6B] hover:bg-[#FAF8F5] hover:text-[#3B2F2F] cursor-pointer"
-                    aria-label={`Edit ${task.title}`}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-subtle hover:text-ink cursor-pointer"
+                    aria-label={`${t.common.edit} ${task.title}`}
                   >
-                    <Pencil className="h-3.5 w-3.5" />
+                    <Pencil className="h-4 w-4" />
                   </button>
                   <button
                     type="button"
                     onClick={() => setDeleteTarget(task)}
-                    className="rounded-lg p-1.5 text-[#8C7A6B] hover:bg-[#F5E1DA] hover:text-[#8A422D] cursor-pointer"
-                    aria-label={`Hapus ${task.title}`}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-bad-bg hover:text-bad-ink cursor-pointer"
+                    aria-label={`${t.common.delete} ${task.title}`}
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
               </article>
@@ -515,148 +510,147 @@ export function TasksPage({ openNewOnMount = false }) {
         </section>
       )}
 
-      {/* Add/Edit Task Modal */}
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={editingTask ? 'Edit Tugas' : 'Add Task'}
-        subtitle="Jika deadline diisi, event otomatis muncul di Academic Calendar."
+        title={editingTask ? t.tasks.editTask : t.tasks.addTask}
+        subtitle={t.tasks.modalSubtitle}
       >
         <form onSubmit={handleSaveTask} className="space-y-4">
           <div>
-            <label htmlFor="task-title" className="block text-xs font-medium text-[#3B2F2F] mb-1">
-              Task Title
+            <label htmlFor="task-title" className="block text-sm font-medium text-ink mb-1">
+              {t.tasks.fieldTitle}
             </label>
             <input
               id="task-title"
               type="text"
               value={form.title}
               onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
-              placeholder="Contoh: Laporan Praktikum PBO Modul 3"
-              className="w-full rounded-xl border border-[#EAE3D9] bg-[#FAF8F5]/60 px-3 py-2 text-sm focus:border-[#7A5C46] focus:bg-white focus:outline-none"
+              placeholder={t.tasks.titlePlaceholder}
+              className={inputCls}
               required
             />
           </div>
 
           <div>
-            <label htmlFor="task-desc" className="block text-xs font-medium text-[#3B2F2F] mb-1">
-              Description
+            <label htmlFor="task-desc" className="block text-sm font-medium text-ink mb-1">
+              {t.tasks.fieldNotes}
             </label>
             <textarea
               id="task-desc"
               rows={3}
               value={form.description}
               onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-              placeholder="Catatan tambahan atau tautan instruksi tugas..."
-              className="w-full rounded-xl border border-[#EAE3D9] bg-[#FAF8F5]/60 px-3 py-2 text-sm focus:border-[#7A5C46] focus:bg-white focus:outline-none"
+              placeholder={t.tasks.notesPlaceholder}
+              className={inputCls}
             />
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label htmlFor="task-course" className="block text-xs font-medium text-[#3B2F2F] mb-1">
-                Course
+              <label htmlFor="task-course" className="block text-sm font-medium text-ink mb-1">
+                {t.tasks.fieldCourse}
               </label>
               <select
                 id="task-course"
                 value={form.course_id}
                 onChange={(e) => setForm((f) => ({ ...f, course_id: e.target.value }))}
-                className="w-full rounded-xl border border-[#EAE3D9] bg-[#FAF8F5]/60 px-3 py-2 text-sm focus:border-[#7A5C46] focus:bg-white focus:outline-none"
+                className={inputCls}
               >
-                <option value="">Umum / Tanpa Mata Kuliah</option>
+                <option value="">{t.tasks.generalCourse}</option>
                 {courses.map((course) => (
                   <option key={course.id} value={course.id}>
-                    {course.code} — {course.name}
+                    {course.code} {course.name}
                   </option>
                 ))}
               </select>
             </div>
 
             <div>
-              <label htmlFor="task-deadline" className="block text-xs font-medium text-[#3B2F2F] mb-1">
-                Deadline
+              <label htmlFor="task-deadline" className="block text-sm font-medium text-ink mb-1">
+                {t.tasks.fieldDeadline}
               </label>
               <input
                 id="task-deadline"
                 type="date"
                 value={form.deadline}
                 onChange={(e) => setForm((f) => ({ ...f, deadline: e.target.value }))}
-                className="w-full rounded-xl border border-[#EAE3D9] bg-[#FAF8F5]/60 px-3 py-2 text-sm focus:border-[#7A5C46] focus:bg-white focus:outline-none"
+                className={inputCls}
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <label htmlFor="task-category" className="block text-xs font-medium text-[#3B2F2F] mb-1">
-                Category
+              <label htmlFor="task-category" className="block text-sm font-medium text-ink mb-1">
+                {t.tasks.fieldCategory}
               </label>
               <select
                 id="task-category"
                 value={form.category}
                 onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
-                className="w-full rounded-xl border border-[#EAE3D9] bg-[#FAF8F5]/60 px-3 py-2 text-sm focus:border-[#7A5C46] focus:bg-white focus:outline-none"
+                className={inputCls}
               >
                 {TASK_CATEGORIES.map((opt) => (
                   <option key={opt.value} value={opt.value}>
-                    {opt.label}
+                    {t.labels.taskCategories[opt.value]}
                   </option>
                 ))}
               </select>
             </div>
 
             <div>
-              <label htmlFor="task-priority" className="block text-xs font-medium text-[#3B2F2F] mb-1">
-                Priority
+              <label htmlFor="task-priority" className="block text-sm font-medium text-ink mb-1">
+                {t.tasks.fieldPriority}
               </label>
               <select
                 id="task-priority"
                 value={form.priority}
                 onChange={(e) => setForm((f) => ({ ...f, priority: e.target.value }))}
-                className="w-full rounded-xl border border-[#EAE3D9] bg-[#FAF8F5]/60 px-3 py-2 text-sm focus:border-[#7A5C46] focus:bg-white focus:outline-none"
+                className={inputCls}
               >
                 {TASK_PRIORITIES.map((opt) => (
                   <option key={opt.value} value={opt.value}>
-                    {opt.label}
+                    {t.labels.taskPriorities[opt.value]}
                   </option>
                 ))}
               </select>
             </div>
 
             <div>
-              <label htmlFor="task-status" className="block text-xs font-medium text-[#3B2F2F] mb-1">
-                Status
+              <label htmlFor="task-status" className="block text-sm font-medium text-ink mb-1">
+                {t.tasks.fieldStatus}
               </label>
               <select
                 id="task-status"
                 value={form.status}
                 onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))}
-                className="w-full rounded-xl border border-[#EAE3D9] bg-[#FAF8F5]/60 px-3 py-2 text-sm focus:border-[#7A5C46] focus:bg-white focus:outline-none"
+                className={inputCls}
               >
                 {TASK_STATUSES.map((opt) => (
                   <option key={opt.value} value={opt.value}>
-                    {opt.label}
+                    {t.labels.taskStatuses[opt.value]}
                   </option>
                 ))}
               </select>
             </div>
           </div>
 
-          <div className="flex justify-end gap-2.5 pt-2">
+          <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
               onClick={() => setModalOpen(false)}
-              className="rounded-xl border border-[#EAE3D9] px-4 py-2 text-sm font-medium text-[#3B2F2F] hover:bg-[#FAF8F5] cursor-pointer"
+              className="rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink hover:bg-surface-subtle cursor-pointer"
             >
-              Batal
+              {t.common.cancel}
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#7A5C46] px-4 py-2 text-sm font-semibold text-white hover:bg-[#674C39] disabled:opacity-60 cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-ink hover:bg-accent-hover disabled:opacity-60 cursor-pointer"
             >
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-              Simpan
+              {t.common.save}
             </button>
           </div>
         </form>
@@ -667,8 +661,8 @@ export function TasksPage({ openNewOnMount = false }) {
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleConfirmDelete}
         loading={deleting}
-        title="Hapus Tugas?"
-        message={`Tugas "${deleteTarget?.title ?? ''}" beserta event kalender yang terhubung akan dihapus permanen.`}
+        title={t.tasks.deleteTitle}
+        message={t.tasks.deleteMsg(deleteTarget?.title ?? '')}
       />
     </div>
   )

@@ -15,7 +15,7 @@ const ARRAY_TABLES = [
 
 function ensureClient() {
   if (!supabase) {
-    throw new Error('Supabase belum terkonfigurasi.')
+    throw new Error('Supabase is not configured.')
   }
   return supabase
 }
@@ -97,27 +97,27 @@ export function parseAndValidateBackup(rawText) {
   try {
     parsed = JSON.parse(rawText)
   } catch {
-    return { valid: false, error: 'File JSON tidak valid atau rusak.' }
+    return { valid: false, error: 'The JSON file is invalid or corrupted.' }
   }
 
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    return { valid: false, error: 'Format root JSON harus berupa objek.' }
+    return { valid: false, error: 'Backup JSON root must be an object.' }
   }
 
   if (parsed.schema_version !== BACKUP_SCHEMA_VERSION) {
     return {
       valid: false,
-      error: `Versi schema tidak didukung (${String(parsed.schema_version ?? 'kosong')}). Diperlukan versi ${BACKUP_SCHEMA_VERSION}.`,
+      error: `Unsupported schema version (${String(parsed.schema_version ?? 'empty')}). Expected version ${BACKUP_SCHEMA_VERSION}.`,
     }
   }
 
   if (!parsed.data || typeof parsed.data !== 'object') {
-    return { valid: false, error: 'Bagian "data" tidak ditemukan pada file backup.' }
+    return { valid: false, error: 'Missing "data" section in backup file.' }
   }
 
   for (const key of ['profiles', 'settings', ...ARRAY_TABLES]) {
     if (key in parsed.data && !Array.isArray(parsed.data[key])) {
-      return { valid: false, error: `Bagian "${key}" harus berupa array.` }
+      return { valid: false, error: `Field "${key}" must be an array.` }
     }
   }
 

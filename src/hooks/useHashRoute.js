@@ -22,6 +22,7 @@ function parseHash() {
     'tracker',
     'progress',
     'settings',
+    'english',
   ])
 
   const page = validPages.has(segments[0]) ? segments[0] : 'dashboard'

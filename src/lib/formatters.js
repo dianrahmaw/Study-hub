@@ -1,13 +1,22 @@
-export function getGreetingByHour(date = new Date()) {
+export function getGreetingByHour(date = new Date(), lang = 'en') {
   const hour = date.getHours()
-  if (hour < 11) return 'Selamat pagi'
-  if (hour < 15) return 'Selamat siang'
-  if (hour < 18) return 'Selamat sore'
-  return 'Selamat malam'
+  if (lang === 'id') {
+    if (hour < 11) return 'Selamat pagi'
+    if (hour < 15) return 'Selamat siang'
+    if (hour < 18) return 'Selamat sore'
+    return 'Selamat malam'
+  }
+  if (hour < 12) return 'Good morning'
+  if (hour < 18) return 'Good afternoon'
+  return 'Good evening'
 }
 
-export function formatLongDate(date = new Date()) {
-  return new Intl.DateTimeFormat('id-ID', {
+function getLocale(lang) {
+  return lang === 'id' ? 'id-ID' : 'en-US'
+}
+
+export function formatLongDate(date = new Date(), lang = 'en') {
+  return new Intl.DateTimeFormat(getLocale(lang), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -15,22 +24,22 @@ export function formatLongDate(date = new Date()) {
   }).format(date)
 }
 
-export function formatShortDate(dateString) {
-  if (!dateString) return 'Tanpa deadline'
+export function formatShortDate(dateString, lang = 'en') {
+  if (!dateString) return lang === 'id' ? 'Tanpa deadline' : 'No deadline'
   const date = parseLocalDate(dateString)
   if (!date) return dateString
-  return new Intl.DateTimeFormat('id-ID', {
+  return new Intl.DateTimeFormat(getLocale(lang), {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
   }).format(date)
 }
 
-export function formatDateTime(isoString) {
+export function formatDateTime(isoString, lang = 'en') {
   if (!isoString) return '—'
   const date = new Date(isoString)
   if (Number.isNaN(date.getTime())) return '—'
-  return new Intl.DateTimeFormat('id-ID', {
+  return new Intl.DateTimeFormat(getLocale(lang), {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
@@ -38,15 +47,16 @@ export function formatDateTime(isoString) {
   }).format(date)
 }
 
-export function formatDuration(totalSeconds = 0) {
+export function formatDuration(totalSeconds = 0, lang = 'en') {
   const seconds = Math.max(0, Math.floor(totalSeconds))
   const hours = Math.floor(seconds / 3600)
   const minutes = Math.floor((seconds % 3600) / 60)
+  const hUnit = lang === 'id' ? 'j' : 'h'
 
   if (hours === 0 && minutes === 0) return '0m'
   if (hours === 0) return `${minutes}m`
-  if (minutes === 0) return `${hours}j`
-  return `${hours}j ${minutes}m`
+  if (minutes === 0) return `${hours}${hUnit}`
+  return `${hours}${hUnit} ${minutes}m`
 }
 
 export function parseLocalDate(dateString) {
@@ -89,17 +99,33 @@ export function formatTimeRange(startTime, endTime) {
   return `${start}–${endTime.slice(0, 5)}`
 }
 
-export function getDeadlineInfo(deadline, status) {
+export function getDeadlineInfo(deadline, status, lang = 'en') {
+  const isId = lang === 'id'
   if (status === 'completed') {
-    return { key: 'completed', label: 'Completed', daysDiff: null, isOverdue: false }
+    return {
+      key: 'completed',
+      label: isId ? 'Selesai' : 'Completed',
+      daysDiff: null,
+      isOverdue: false,
+    }
   }
   if (!deadline) {
-    return { key: 'none', label: 'No Deadline', daysDiff: null, isOverdue: false }
+    return {
+      key: 'none',
+      label: isId ? 'Tanpa deadline' : 'No deadline',
+      daysDiff: null,
+      isOverdue: false,
+    }
   }
 
   const target = parseLocalDate(deadline)
   if (!target) {
-    return { key: 'none', label: 'No Deadline', daysDiff: null, isOverdue: false }
+    return {
+      key: 'none',
+      label: isId ? 'Tanpa deadline' : 'No deadline',
+      daysDiff: null,
+      isOverdue: false,
+    }
   }
 
   const today = getTodayLocalDate()
@@ -107,18 +133,39 @@ export function getDeadlineInfo(deadline, status) {
   const daysDiff = Math.round((target.getTime() - today.getTime()) / msPerDay)
 
   if (daysDiff < 0) {
-    return { key: 'overdue', label: `Overdue (${Math.abs(daysDiff)}h)`, daysDiff, isOverdue: true }
+    const overdueDays = Math.abs(daysDiff)
+    return {
+      key: 'overdue',
+      label: isId ? `Telat ${overdueDays} hari` : `${overdueDays}d overdue`,
+      daysDiff,
+      isOverdue: true,
+    }
   }
   if (daysDiff === 0) {
-    return { key: 'today', label: 'Due Today', daysDiff: 0, isOverdue: false }
+    return {
+      key: 'today',
+      label: isId ? 'Hari ini' : 'Due today',
+      daysDiff: 0,
+      isOverdue: false,
+    }
   }
   if (daysDiff === 1) {
-    return { key: 'tomorrow', label: 'Due Tomorrow', daysDiff: 1, isOverdue: false }
+    return {
+      key: 'tomorrow',
+      label: isId ? 'Besok' : 'Due tomorrow',
+      daysDiff: 1,
+      isOverdue: false,
+    }
   }
-  return { key: 'upcoming', label: `Due in ${daysDiff} Days`, daysDiff, isOverdue: false }
+  return {
+    key: 'upcoming',
+    label: isId ? `${daysDiff} hari lagi` : `In ${daysDiff} days`,
+    daysDiff,
+    isOverdue: false,
+  }
 }
 
-// PRD rule: ONLY topics with status === 'understood' count as completed
+// Rule: ONLY topics with status === 'understood' count as completed
 export function calculateTopicStats(topics = []) {
   const total = topics.length
   const completed = topics.filter((t) => t.status === 'understood').length

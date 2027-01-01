@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   AlertCircle,
-  ArrowRight,
   BookOpen,
+  ChevronRight,
   Loader2,
   Pencil,
   Plus,
@@ -10,6 +10,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
+import { useLanguage } from '../hooks/useLanguage'
 import { useRealtimeSync } from '../hooks/useRealtimeSync'
 import { useToast } from '../hooks/useToast'
 import {
@@ -27,8 +28,12 @@ import { ConfirmDialog } from '../components/ConfirmDialog'
 
 const EMPTY_FORM = { code: '', name: '', credits: 3, sort_order: 1 }
 
+const inputCls =
+  'w-full rounded-lg border border-line bg-surface px-3 py-2 text-base sm:text-sm text-ink placeholder:text-ink-muted/70 focus:border-accent focus:outline-none transition'
+
 export function CoursesPage({ navigate }) {
   const { user } = useAuth()
+  const { t } = useLanguage()
   const toast = useToast()
 
   const [loading, setLoading] = useState(true)
@@ -56,11 +61,11 @@ export function CoursesPage({ navigate }) {
       setCourses(coursesData)
       setTopics(topicsData)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal memuat daftar mata kuliah.')
+      setError(err instanceof Error ? err.message : t.dashboard.loadError)
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [t.dashboard.loadError])
 
   useEffect(() => {
     let cancelled = false
@@ -73,7 +78,7 @@ export function CoursesPage({ navigate }) {
       })
       .catch((err) => {
         if (cancelled) return
-        setError(err instanceof Error ? err.message : 'Gagal memuat daftar mata kuliah.')
+        setError(err instanceof Error ? err.message : t.dashboard.loadError)
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -81,7 +86,7 @@ export function CoursesPage({ navigate }) {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [t.dashboard.loadError])
 
   const silentRefresh = useCallback(async () => {
     try {
@@ -158,7 +163,7 @@ export function CoursesPage({ navigate }) {
   async function handleSaveCourse(event) {
     event.preventDefault()
     if (!form.code.trim() || !form.name.trim()) {
-      toast.error('Kode dan nama mata kuliah wajib diisi.')
+      toast.error(t.courses.requiredError)
       return
     }
     setSaving(true)
@@ -170,17 +175,17 @@ export function CoursesPage({ navigate }) {
             .map((c) => (c.id === updated.id ? updated : c))
             .sort((a, b) => a.sort_order - b.sort_order),
         )
-        toast.success('Mata kuliah berhasil diperbarui.')
+        toast.success(t.courses.savedEdit)
       } else {
         const created = await createCourse(user.id, form)
         setCourses((prev) =>
           [...prev, created].sort((a, b) => a.sort_order - b.sort_order),
         )
-        toast.success('Mata kuliah berhasil ditambahkan.')
+        toast.success(t.courses.savedNew)
       }
       setModalOpen(false)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Gagal menyimpan mata kuliah.')
+      toast.error(err instanceof Error ? err.message : t.courses.saveError)
     } finally {
       setSaving(false)
     }
@@ -192,11 +197,11 @@ export function CoursesPage({ navigate }) {
     try {
       await deleteCourse(deleteTarget.id)
       setCourses((prev) => prev.filter((c) => c.id !== deleteTarget.id))
-      setTopics((prev) => prev.filter((t) => t.course_id !== deleteTarget.id))
-      toast.success(`Mata kuliah ${deleteTarget.code} dihapus.`)
+      setTopics((prev) => prev.filter((topic) => topic.course_id !== deleteTarget.id))
+      toast.success(t.courses.deleted(deleteTarget.code))
       setDeleteTarget(null)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Gagal menghapus mata kuliah.')
+      toast.error(err instanceof Error ? err.message : t.courses.deleteError)
     } finally {
       setDeleting(false)
     }
@@ -208,9 +213,9 @@ export function CoursesPage({ navigate }) {
     try {
       await seedStarterCoursesForUser(user.id)
       await reloadData()
-      toast.success('8 mata kuliah awal (21 SKS) & topik berhasil dimuat.')
+      toast.success(t.courses.starterLoaded)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Gagal memuat mata kuliah awal.')
+      toast.error(err instanceof Error ? err.message : t.courses.starterError)
     } finally {
       setSeeding(false)
     }
@@ -218,75 +223,71 @@ export function CoursesPage({ navigate }) {
 
   return (
     <div className="space-y-6">
-      <section className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-[#3B2F2F]">My Courses</h1>
-          <p className="mt-1 text-sm text-[#8C7A6B]">
-            {courses.length} mata kuliah • Total {totalCredits} SKS
+          <h1 className="text-2xl font-semibold tracking-tight text-ink">{t.courses.title}</h1>
+          <p className="mt-1 text-sm text-ink-muted tabular-nums">
+            {t.courses.subtitle(courses.length, totalCredits)}
           </p>
         </div>
 
         <button
           type="button"
           onClick={openCreate}
-          className="self-start inline-flex items-center gap-2 rounded-xl bg-[#7A5C46] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#674C39] transition cursor-pointer sm:self-center"
+          className="self-start inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-ink hover:bg-accent-hover transition cursor-pointer sm:self-auto"
         >
           <Plus className="h-4 w-4" />
-          Tambah Mata Kuliah
+          {t.courses.addCourse}
         </button>
-      </section>
+      </header>
 
       {error && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-[#EAE3D9] bg-[#F5E1DA] px-4 py-3 text-sm text-[#8A422D]">
+        <div className="flex items-start gap-2.5 rounded-xl border border-bad-line bg-bad-bg px-4 py-3 text-sm text-bad-ink">
           <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
           <span>{error}</span>
         </div>
       )}
 
       {loading ? (
-        <div className="flex items-center gap-2 rounded-2xl border border-[#EAE3D9] bg-white p-8 text-sm text-[#8C7A6B]">
-          <Loader2 className="h-4 w-4 animate-spin text-[#7A5C46]" />
-          Memuat daftar mata kuliah...
+        <div className="flex items-center gap-2 rounded-xl border border-line bg-surface p-6 text-sm text-ink-muted">
+          <Loader2 className="h-4 w-4 animate-spin text-accent" />
+          {t.courses.loading}
         </div>
       ) : courses.length === 0 ? (
-        <section className="rounded-2xl border border-dashed border-[#D9C7B8] bg-white p-8 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FAF8F5] text-[#7A5C46]">
-            <BookOpen className="h-6 w-6" />
+        <section className="rounded-2xl border border-dashed border-line bg-surface p-8 text-center">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-accent-soft text-accent">
+            <BookOpen className="h-5 w-5" />
           </div>
-          <h2 className="mt-4 text-lg font-semibold text-[#3B2F2F]">
-            Belum ada mata kuliah tersimpan
-          </h2>
-          <p className="mx-auto mt-1.5 max-w-md text-sm text-[#8C7A6B]">
-            Anda dapat menambahkan mata kuliah satu per satu sesuai KRS, atau memuat 8 mata kuliah
-            template Informatika Semester 4 (total 21 SKS) beserta topik awal yang dapat diedit
-            kapan saja.
+          <h2 className="mt-4 text-base font-semibold text-ink">{t.courses.emptyTitle}</h2>
+          <p className="mx-auto mt-1.5 max-w-md text-sm text-ink-muted">
+            {t.courses.emptySubtitle}
           </p>
           <div className="mt-5 flex flex-col justify-center gap-2.5 sm:flex-row">
             <button
               type="button"
               onClick={handleSeedStarter}
               disabled={seeding}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#7A5C46] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#674C39] disabled:opacity-60 transition cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-ink hover:bg-accent-hover disabled:opacity-60 transition cursor-pointer"
             >
               {seeding ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
                 <Sparkles className="h-4 w-4" />
               )}
-              Muat 8 Mata Kuliah Awal (21 SKS)
+              {t.courses.loadStarter}
             </button>
             <button
               type="button"
               onClick={openCreate}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#EAE3D9] bg-[#FAF8F5] px-4 py-2.5 text-sm font-medium text-[#3B2F2F] hover:border-[#D9C7B8] transition cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-medium text-ink hover:bg-surface-subtle transition cursor-pointer"
             >
               <Plus className="h-4 w-4" />
-              Tambah Manual
+              {t.courses.addManually}
             </button>
           </div>
         </section>
       ) : (
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <section className="overflow-hidden rounded-xl border border-line bg-surface divide-y divide-line">
           {courses.map((course) => {
             const stats = courseStatsMap.get(course.id) ?? {
               total: 0,
@@ -298,92 +299,76 @@ export function CoursesPage({ navigate }) {
             return (
               <article
                 key={course.id}
-                className="flex flex-col rounded-2xl border border-[#EAE3D9] bg-white p-5 transition hover:border-[#D9C7B8]"
+                className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between hover:bg-surface-subtle/40 transition"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <span className="inline-block rounded-lg bg-[#FAF8F5] px-2 py-0.5 text-[11px] font-semibold text-[#7A5C46] border border-[#EAE3D9]">
-                      {course.code} • {course.credits} SKS
-                    </span>
-                    <h2 className="mt-2 text-base font-semibold text-[#3B2F2F] leading-snug">
-                      {course.name}
-                    </h2>
-                  </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => openEdit(course)}
-                      className="rounded-lg p-1.5 text-[#8C7A6B] hover:bg-[#FAF8F5] hover:text-[#3B2F2F] transition cursor-pointer"
-                      aria-label={`Edit ${course.name}`}
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDeleteTarget(course)}
-                      className="rounded-lg p-1.5 text-[#8C7A6B] hover:bg-[#F5E1DA] hover:text-[#8A422D] transition cursor-pointer"
-                      aria-label={`Hapus ${course.name}`}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="mt-4">
-                  <div className="flex items-center justify-between text-xs mb-1.5">
-                    <span className="text-[#8C7A6B]">
-                      {stats.completed}/{stats.total} topik selesai
-                    </span>
-                    <span className="font-semibold text-[#3B2F2F]">{stats.percentage}%</span>
-                  </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-[#EAE3D9]">
-                    <div
-                      className="h-full rounded-full bg-[#7A5C46] transition-[width] duration-300"
-                      style={{ width: `${stats.percentage}%` }}
-                    />
-                  </div>
-                </div>
-
-                <div className="mt-3 flex flex-wrap gap-1.5 text-[11px]">
-                  <span className="rounded-full bg-[#E3EDE4] px-2 py-0.5 text-[#2F5E38]">
-                    {stats.completed} Understood
-                  </span>
-                  <span className="rounded-full bg-[#F7ECD5] px-2 py-0.5 text-[#7A5A1E]">
-                    {stats.inProgress} Progress
-                  </span>
-                  {stats.needsReview > 0 && (
-                    <span className="rounded-full bg-[#F5E1DA] px-2 py-0.5 text-[#8A422D]">
-                      {stats.needsReview} Review
-                    </span>
-                  )}
-                </div>
-
                 <button
                   type="button"
                   onClick={() => navigate(`/courses/${course.id}`)}
-                  className="mt-5 flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#EAE3D9] bg-[#FAF8F5] px-3 py-2 text-xs font-semibold text-[#7A5C46] hover:border-[#7A5C46] hover:bg-white transition cursor-pointer"
+                  className="min-w-0 flex-1 text-left cursor-pointer space-y-2"
                 >
-                  Buka Detail Mata Kuliah
-                  <ArrowRight className="h-3.5 w-3.5" />
+                  <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                    <h2 className="text-[15px] font-semibold text-ink">{course.name}</h2>
+                    <span className="text-xs text-ink-muted tabular-nums">
+                      {course.code}, {t.courses.credits(course.credits)}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-3 max-w-md">
+                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-subtle">
+                      <div
+                        className="h-full rounded-full bg-accent transition-[width] duration-300"
+                        style={{ width: `${stats.percentage}%` }}
+                      />
+                    </div>
+                    <span className="shrink-0 text-xs font-medium text-ink-muted tabular-nums">
+                      {stats.completed}/{stats.total} ({stats.percentage}%)
+                    </span>
+                  </div>
                 </button>
+
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => openEdit(course)}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-subtle hover:text-ink transition cursor-pointer"
+                    aria-label={`${t.common.edit} ${course.name}`}
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeleteTarget(course)}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-bad-bg hover:text-bad-ink transition cursor-pointer"
+                    aria-label={`${t.common.delete} ${course.name}`}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/courses/${course.id}`)}
+                    className="ml-1 inline-flex items-center gap-1 rounded-lg border border-line px-3 py-1.5 text-xs font-semibold text-accent hover:bg-accent-soft transition cursor-pointer"
+                  >
+                    {t.common.open}
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </article>
             )
           })}
         </section>
       )}
 
-      {/* Add/Edit Course Modal */}
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={editingCourse ? 'Edit Mata Kuliah' : 'Tambah Mata Kuliah'}
-        subtitle="Kode mata kuliah harus unik untuk akun Anda."
+        title={editingCourse ? t.courses.editCourse : t.courses.addCourse}
+        subtitle={t.courses.modalSubtitle}
       >
         <form onSubmit={handleSaveCourse} className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label htmlFor="course-code" className="block text-xs font-medium text-[#3B2F2F] mb-1">
-                Kode MK
+              <label htmlFor="course-code" className="block text-sm font-medium text-ink mb-1">
+                {t.courses.fieldCode}
               </label>
               <input
                 id="course-code"
@@ -391,13 +376,13 @@ export function CoursesPage({ navigate }) {
                 value={form.code}
                 onChange={(e) => setForm((f) => ({ ...f, code: e.target.value }))}
                 placeholder="IF2401"
-                className="w-full rounded-xl border border-[#EAE3D9] bg-[#FAF8F5]/60 px-3 py-2 text-sm focus:border-[#7A5C46] focus:bg-white focus:outline-none"
+                className={inputCls}
                 required
               />
             </div>
             <div>
-              <label htmlFor="course-credits" className="block text-xs font-medium text-[#3B2F2F] mb-1">
-                SKS
+              <label htmlFor="course-credits" className="block text-sm font-medium text-ink mb-1">
+                {t.courses.fieldCredits}
               </label>
               <input
                 id="course-credits"
@@ -406,30 +391,30 @@ export function CoursesPage({ navigate }) {
                 max={10}
                 value={form.credits}
                 onChange={(e) => setForm((f) => ({ ...f, credits: e.target.value }))}
-                className="w-full rounded-xl border border-[#EAE3D9] bg-[#FAF8F5]/60 px-3 py-2 text-sm focus:border-[#7A5C46] focus:bg-white focus:outline-none"
+                className={inputCls}
                 required
               />
             </div>
           </div>
 
           <div>
-            <label htmlFor="course-name" className="block text-xs font-medium text-[#3B2F2F] mb-1">
-              Nama Mata Kuliah
+            <label htmlFor="course-name" className="block text-sm font-medium text-ink mb-1">
+              {t.courses.fieldName}
             </label>
             <input
               id="course-name"
               type="text"
               value={form.name}
               onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-              placeholder="Pemrograman Berorientasi Objek"
-              className="w-full rounded-xl border border-[#EAE3D9] bg-[#FAF8F5]/60 px-3 py-2 text-sm focus:border-[#7A5C46] focus:bg-white focus:outline-none"
+              placeholder="Object-Oriented Programming"
+              className={inputCls}
               required
             />
           </div>
 
           <div>
-            <label htmlFor="course-order" className="block text-xs font-medium text-[#3B2F2F] mb-1">
-              Urutan Tampil
+            <label htmlFor="course-order" className="block text-sm font-medium text-ink mb-1">
+              {t.courses.fieldOrder}
             </label>
             <input
               id="course-order"
@@ -437,25 +422,25 @@ export function CoursesPage({ navigate }) {
               min={0}
               value={form.sort_order}
               onChange={(e) => setForm((f) => ({ ...f, sort_order: e.target.value }))}
-              className="w-full rounded-xl border border-[#EAE3D9] bg-[#FAF8F5]/60 px-3 py-2 text-sm focus:border-[#7A5C46] focus:bg-white focus:outline-none"
+              className={inputCls}
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2.5 pt-2">
+          <div className="flex items-center justify-end gap-2 pt-2">
             <button
               type="button"
               onClick={() => setModalOpen(false)}
-              className="rounded-xl border border-[#EAE3D9] px-4 py-2 text-sm font-medium text-[#3B2F2F] hover:bg-[#FAF8F5] cursor-pointer"
+              className="rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink hover:bg-surface-subtle cursor-pointer"
             >
-              Batal
+              {t.common.cancel}
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#7A5C46] px-4 py-2 text-sm font-semibold text-white hover:bg-[#674C39] disabled:opacity-60 cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-ink hover:bg-accent-hover disabled:opacity-60 cursor-pointer"
             >
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-              Simpan
+              {t.common.save}
             </button>
           </div>
         </form>
@@ -466,8 +451,8 @@ export function CoursesPage({ navigate }) {
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleConfirmDelete}
         loading={deleting}
-        title="Hapus Mata Kuliah?"
-        message={`Menghapus "${deleteTarget?.name ?? ''}" akan ikut menghapus topik, catatan, dan resource terkait mata kuliah ini. Riwayat tugas dan sesi belajar tetap tersimpan.`}
+        title={t.courses.deleteTitle}
+        message={t.courses.deleteMsg(deleteTarget?.name ?? '')}
       />
     </div>
   )

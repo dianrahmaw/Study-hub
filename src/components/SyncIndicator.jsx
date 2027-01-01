@@ -1,39 +1,36 @@
 import { Cloud, CloudOff, Loader2, RefreshCw } from 'lucide-react'
+import { useLanguage } from '../hooks/useLanguage'
 import { useSync } from '../hooks/useSync'
 
 export function SyncIndicator({ compact = false }) {
   const { connectionState, triggerManualSync } = useSync()
+  const { t } = useLanguage()
 
   const config = {
     synced: {
-      label: 'Synced',
-      dot: 'bg-[#2F5E38]',
-      pill: 'bg-[#E3EDE4]/80 text-[#2F5E38] border-[#C8DAC9]',
+      label: t.sync.synced,
+      pill: 'bg-ok-bg text-ok-ink border-ok-line',
       icon: Cloud,
     },
     connecting: {
-      label: 'Syncing...',
-      dot: 'bg-[#7A5A1E]',
-      pill: 'bg-[#F7ECD5] text-[#7A5A1E] border-[#E5CE9A]',
+      label: t.sync.connecting,
+      pill: 'bg-warn-bg text-warn-ink border-warn-line',
       icon: Loader2,
       spin: true,
     },
     offline: {
-      label: 'Offline',
-      dot: 'bg-[#8A422D]',
-      pill: 'bg-[#F5E1DA] text-[#8A422D] border-[#E6C6BB]',
+      label: t.sync.offline,
+      pill: 'bg-bad-bg text-bad-ink border-bad-line',
       icon: CloudOff,
     },
     error: {
-      label: 'Retry sync',
-      dot: 'bg-[#8A422D]',
-      pill: 'bg-[#F5E1DA] text-[#8A422D] border-[#E6C6BB]',
+      label: t.sync.error,
+      pill: 'bg-bad-bg text-bad-ink border-bad-line',
       icon: RefreshCw,
     },
     idle: {
-      label: 'Online',
-      dot: 'bg-[#7A5C46]',
-      pill: 'bg-[#FAF8F5] text-[#8C7A6B] border-[#EAE3D9]',
+      label: t.sync.idle,
+      pill: 'bg-surface-subtle text-ink-muted border-line',
       icon: Cloud,
     },
   }
@@ -45,10 +42,13 @@ export function SyncIndicator({ compact = false }) {
     <button
       type="button"
       onClick={triggerManualSync}
-      title="Klik untuk sinkronisasi ulang data"
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition hover:brightness-95 cursor-pointer ${active.pill}`}
+      title={t.sync.tapToSync}
+      aria-label={active.label}
+      className={`inline-flex items-center gap-1.5 rounded-full border text-xs font-medium transition hover:opacity-90 cursor-pointer ${
+        compact ? 'h-8 w-8 justify-center' : 'px-2.5 py-1'
+      } ${active.pill}`}
     >
-      <Icon className={`h-3 w-3 shrink-0 ${active.spin ? 'animate-spin' : ''}`} />
+      <Icon className={`h-3.5 w-3.5 shrink-0 ${active.spin ? 'animate-spin' : ''}`} />
       {!compact && <span>{active.label}</span>}
     </button>
   )

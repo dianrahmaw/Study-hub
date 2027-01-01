@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   BookOpen,
   CheckCircle2,
-  Clock,
   ExternalLink,
   FileText,
   Layers,
@@ -14,6 +13,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
+import { useLanguage } from '../hooks/useLanguage'
 import { useRealtimeSync } from '../hooks/useRealtimeSync'
 import { useToast } from '../hooks/useToast'
 import {
@@ -50,12 +50,6 @@ import {
 import { Modal } from '../components/Modal'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 
-const TABS = [
-  { id: 'roadmap', label: 'Learning Roadmap', icon: Layers },
-  { id: 'notes', label: 'Notes & Resources', icon: FileText },
-  { id: 'overview', label: 'Course Overview', icon: BookOpen },
-]
-
 const EMPTY_TOPIC = {
   title: '',
   description: '',
@@ -71,12 +65,25 @@ const EMPTY_RESOURCE = {
   category: 'youtube',
 }
 
+const inputCls =
+  'w-full rounded-lg border border-line bg-surface px-3 py-2 text-base sm:text-sm text-ink placeholder:text-ink-muted/70 focus:border-accent focus:outline-none transition'
+
 export function CourseDetailPage({ courseId, initialTab = 'roadmap', navigate }) {
   const { user } = useAuth()
+  const { lang, t } = useLanguage()
   const toast = useToast()
 
+  const tabs = useMemo(
+    () => [
+      { id: 'roadmap', label: t.courseDetail.tabTopics, icon: Layers },
+      { id: 'notes', label: t.courseDetail.tabNotes, icon: FileText },
+      { id: 'overview', label: t.courseDetail.tabOverview, icon: BookOpen },
+    ],
+    [t.courseDetail],
+  )
+
   const [activeTab, setActiveTab] = useState(
-    TABS.some((t) => t.id === initialTab) ? initialTab : 'roadmap',
+    ['roadmap', 'notes', 'overview'].includes(initialTab) ? initialTab : 'roadmap',
   )
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -85,16 +92,14 @@ export function CourseDetailPage({ courseId, initialTab = 'roadmap', navigate })
   const [resources, setResources] = useState([])
   const [studySeconds, setStudySeconds] = useState(0)
 
-  // Notes auto-save state
   const [noteContent, setNoteContent] = useState('')
   const [noteUpdatedAt, setNoteUpdatedAt] = useState(null)
-  const [noteSaveState, setNoteSaveState] = useState('idle') // idle | saving | saved | error
+  const [noteSaveState, setNoteSaveState] = useState('idle')
   const lastSavedNoteRef = useRef('')
   const lastSavedNoteUpdatedAtRef = useRef(null)
   const noteLoadedRef = useRef(false)
   const noteTimerRef = useRef(null)
 
-  // Topic modal state
   const [topicModalOpen, setTopicModalOpen] = useState(false)
   const [editingTopic, setEditingTopic] = useState(null)
   const [topicForm, setTopicForm] = useState(EMPTY_TOPIC)
@@ -102,7 +107,6 @@ export function CourseDetailPage({ courseId, initialTab = 'roadmap', navigate })
   const [deleteTopicTarget, setDeleteTopicTarget] = useState(null)
   const [deletingTopic, setDeletingTopic] = useState(false)
 
-  // Resource modal state
   const [resourceModalOpen, setResourceModalOpen] = useState(false)
   const [editingResource, setEditingResource] = useState(null)
   const [resourceForm, setResourceForm] = useState(EMPTY_RESOURCE)
@@ -112,20 +116,23 @@ export function CourseDetailPage({ courseId, initialTab = 'roadmap', navigate })
 
   const userId = user?.id
 
-  const applyCourseDetail = useCallback((coursesData, topicsData, noteData, resourcesData, durationSec) => {
-    const found = coursesData.find((c) => c.id === courseId) ?? null
-    const initialNote = noteData?.content ?? ''
-    setCourse(found)
-    setTopics(topicsData)
-    setResources(resourcesData)
-    setStudySeconds(durationSec)
-    setNoteContent(initialNote)
-    lastSavedNoteRef.current = initialNote
-    lastSavedNoteUpdatedAtRef.current = noteData?.updated_at ?? null
-    setNoteUpdatedAt(noteData?.updated_at ?? null)
-    setNoteSaveState('idle')
-    noteLoadedRef.current = true
-  }, [courseId])
+  const applyCourseDetail = useCallback(
+    (coursesData, topicsData, noteData, resourcesData, durationSec) => {
+      const found = coursesData.find((c) => c.id === courseId) ?? null
+      const initialNote = noteData?.content ?? ''
+      setCourse(found)
+      setTopics(topicsData)
+      setResources(resourcesData)
+      setStudySeconds(durationSec)
+      setNoteContent(initialNote)
+      lastSavedNoteRef.current = initialNote
+      lastSavedNoteUpdatedAtRef.current = noteData?.updated_at ?? null
+      setNoteUpdatedAt(noteData?.updated_at ?? null)
+      setNoteSaveState('idle')
+      noteLoadedRef.current = true
+    },
+    [courseId],
+  )
 
   useEffect(() => {
     if (!userId || !courseId) return undefined
@@ -146,7 +153,7 @@ export function CourseDetailPage({ courseId, initialTab = 'roadmap', navigate })
       })
       .catch((err) => {
         if (cancelled) return
-        setError(err instanceof Error ? err.message : 'Gagal memuat detail mata kuliah.')
+        setError(err instanceof Error ? err.message : t.dashboard.loadError)
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -155,9 +162,8 @@ export function CourseDetailPage({ courseId, initialTab = 'roadmap', navigate })
     return () => {
       cancelled = true
     }
-  }, [userId, courseId, applyCourseDetail])
+  }, [userId, courseId, applyCourseDetail, t.dashboard.loadError])
 
-  // Debounced auto-save for notes (only writes when content differs from last saved value)
   useEffect(() => {
     if (!noteLoadedRef.current || !user?.id || !courseId) return undefined
     if (noteContent === lastSavedNoteRef.current) return undefined
@@ -182,11 +188,7 @@ export function CourseDetailPage({ courseId, initialTab = 'roadmap', navigate })
 
   function handleNoteChange(value) {
     setNoteContent(value)
-    if (value !== lastSavedNoteRef.current) {
-      setNoteSaveState('saving')
-    } else {
-      setNoteSaveState('saved')
-    }
+    setNoteSaveState(value !== lastSavedNoteRef.current ? 'saving' : 'saved')
   }
 
   const silentRefreshDetail = useCallback(async () => {
@@ -206,7 +208,6 @@ export function CourseDetailPage({ courseId, initialTab = 'roadmap', navigate })
       setResources(resourcesData)
       setStudySeconds(durationSec)
 
-      // Update note only if remote is strictly newer and user isn't mid-edit
       const remoteUpdatedMs = getTimestampMs(noteData?.updated_at)
       const localUpdatedMs = getTimestampMs(lastSavedNoteUpdatedAtRef.current)
       if (
@@ -280,14 +281,13 @@ export function CourseDetailPage({ courseId, initialTab = 'roadmap', navigate })
 
   const stats = useMemo(() => calculateTopicStats(topics), [topics])
   const fundamentalTopics = useMemo(
-    () => topics.filter((t) => t.level === 'fundamental'),
+    () => topics.filter((topic) => topic.level === 'fundamental'),
     [topics],
   )
-  const coreTopics = useMemo(() => topics.filter((t) => t.level === 'core'), [topics])
+  const coreTopics = useMemo(() => topics.filter((topic) => topic.level === 'core'), [topics])
 
-  // Topic CRUD handlers
   function openCreateTopic(level = 'core') {
-    const levelCount = topics.filter((t) => t.level === level).length
+    const levelCount = topics.filter((topic) => topic.level === level).length
     setEditingTopic(null)
     setTopicForm({
       ...EMPTY_TOPIC,
@@ -314,7 +314,7 @@ export function CourseDetailPage({ courseId, initialTab = 'roadmap', navigate })
   async function handleSaveTopic(event) {
     event.preventDefault()
     if (!topicForm.title.trim()) {
-      toast.error('Judul materi wajib diisi.')
+      toast.error(t.courseDetail.topicRequired)
       return
     }
     setSavingTopic(true)
@@ -330,10 +330,10 @@ export function CourseDetailPage({ courseId, initialTab = 'roadmap', navigate })
         })
         setTopics((prev) =>
           prev
-            .map((t) => (t.id === updated.id ? updated : t))
+            .map((item) => (item.id === updated.id ? updated : item))
             .sort((a, b) => a.sort_order - b.sort_order),
         )
-        toast.success('Topik berhasil diperbarui.')
+        toast.success(t.courseDetail.topicUpdated)
       } else {
         const created = await createTopic(user.id, {
           ...topicForm,
@@ -342,30 +342,29 @@ export function CourseDetailPage({ courseId, initialTab = 'roadmap', navigate })
         setTopics((prev) =>
           [...prev, created].sort((a, b) => a.sort_order - b.sort_order),
         )
-        toast.success('Topik baru ditambahkan.')
+        toast.success(t.courseDetail.topicAdded)
       }
       setTopicModalOpen(false)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Gagal menyimpan topik.')
+      toast.error(err instanceof Error ? err.message : t.dashboard.loadError)
     } finally {
       setSavingTopic(false)
     }
   }
 
-  // Optimistic status update with rollback on error
   async function handleQuickStatusChange(topic, nextStatus) {
     const previousStatus = topic.status
     setTopics((prev) =>
-      prev.map((t) => (t.id === topic.id ? { ...t, status: nextStatus } : t)),
+      prev.map((item) => (item.id === topic.id ? { ...item, status: nextStatus } : item)),
     )
     try {
       const updated = await updateTopic(topic.id, { status: nextStatus })
-      setTopics((prev) => prev.map((t) => (t.id === updated.id ? updated : t)))
+      setTopics((prev) => prev.map((item) => (item.id === updated.id ? updated : item)))
     } catch (err) {
       setTopics((prev) =>
-        prev.map((t) => (t.id === topic.id ? { ...t, status: previousStatus } : t)),
+        prev.map((item) => (item.id === topic.id ? { ...item, status: previousStatus } : item)),
       )
-      toast.error(err instanceof Error ? err.message : 'Gagal memperbarui status topik.')
+      toast.error(err instanceof Error ? err.message : t.dashboard.loadError)
     }
   }
 
@@ -374,17 +373,16 @@ export function CourseDetailPage({ courseId, initialTab = 'roadmap', navigate })
     setDeletingTopic(true)
     try {
       await deleteTopic(deleteTopicTarget.id)
-      setTopics((prev) => prev.filter((t) => t.id !== deleteTopicTarget.id))
-      toast.success('Topik berhasil dihapus.')
+      setTopics((prev) => prev.filter((item) => item.id !== deleteTopicTarget.id))
+      toast.success(t.courseDetail.topicDeleted)
       setDeleteTopicTarget(null)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Gagal menghapus topik.')
+      toast.error(err instanceof Error ? err.message : t.dashboard.loadError)
     } finally {
       setDeletingTopic(false)
     }
   }
 
-  // Resource CRUD handlers
   function openCreateResource() {
     setEditingResource(null)
     setResourceForm(EMPTY_RESOURCE)
@@ -404,11 +402,11 @@ export function CourseDetailPage({ courseId, initialTab = 'roadmap', navigate })
   async function handleSaveResource(event) {
     event.preventDefault()
     if (!resourceForm.title.trim()) {
-      toast.error('Judul resource wajib diisi.')
+      toast.error(t.courseDetail.resRequired)
       return
     }
     if (!isValidHttpUrl(resourceForm.url)) {
-      toast.error('URL harus valid dan diawali http:// atau https://')
+      toast.error(t.courseDetail.resUrlError)
       return
     }
     setSavingResource(true)
@@ -416,18 +414,18 @@ export function CourseDetailPage({ courseId, initialTab = 'roadmap', navigate })
       if (editingResource) {
         const updated = await updateResource(editingResource.id, resourceForm)
         setResources((prev) => prev.map((r) => (r.id === updated.id ? updated : r)))
-        toast.success('Resource berhasil diperbarui.')
+        toast.success(t.courseDetail.resUpdated)
       } else {
         const created = await createResource(user.id, {
           ...resourceForm,
           course_id: courseId,
         })
         setResources((prev) => [created, ...prev])
-        toast.success('Resource berhasil ditambahkan.')
+        toast.success(t.courseDetail.resAdded)
       }
       setResourceModalOpen(false)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Gagal menyimpan resource.')
+      toast.error(err instanceof Error ? err.message : t.dashboard.loadError)
     } finally {
       setSavingResource(false)
     }
@@ -439,10 +437,10 @@ export function CourseDetailPage({ courseId, initialTab = 'roadmap', navigate })
     try {
       await deleteResource(deleteResourceTarget.id)
       setResources((prev) => prev.filter((r) => r.id !== deleteResourceTarget.id))
-      toast.success('Resource berhasil dihapus.')
+      toast.success(t.courseDetail.resDeleted)
       setDeleteResourceTarget(null)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Gagal menghapus resource.')
+      toast.error(err instanceof Error ? err.message : t.dashboard.loadError)
     } finally {
       setDeletingResource(false)
     }
@@ -450,9 +448,9 @@ export function CourseDetailPage({ courseId, initialTab = 'roadmap', navigate })
 
   if (loading) {
     return (
-      <div className="flex items-center gap-2 rounded-2xl border border-[#EAE3D9] bg-white p-8 text-sm text-[#8C7A6B]">
-        <Loader2 className="h-4 w-4 animate-spin text-[#7A5C46]" />
-        Memuat detail mata kuliah...
+      <div className="flex items-center gap-2 rounded-xl border border-line bg-surface p-6 text-sm text-ink-muted">
+        <Loader2 className="h-4 w-4 animate-spin text-accent" />
+        {t.courseDetail.loading}
       </div>
     )
   }
@@ -463,14 +461,14 @@ export function CourseDetailPage({ courseId, initialTab = 'roadmap', navigate })
         <button
           type="button"
           onClick={() => navigate('/courses')}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-[#7A5C46] hover:underline cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline cursor-pointer"
         >
           <ArrowLeft className="h-4 w-4" />
-          Kembali ke My Courses
+          {t.courseDetail.back}
         </button>
-        <div className="flex items-start gap-2.5 rounded-xl border border-[#EAE3D9] bg-[#F5E1DA] px-4 py-3 text-sm text-[#8A422D]">
+        <div className="flex items-start gap-2.5 rounded-xl border border-bad-line bg-bad-bg px-4 py-3 text-sm text-bad-ink">
           <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-          <span>{error || 'Mata kuliah tidak ditemukan.'}</span>
+          <span>{error || t.courseDetail.notFound}</span>
         </div>
       </div>
     )
@@ -478,45 +476,46 @@ export function CourseDetailPage({ courseId, initialTab = 'roadmap', navigate })
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <section className="space-y-4">
+      <div className="space-y-3">
         <button
           type="button"
           onClick={() => navigate('/courses')}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#7A5C46] hover:underline cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-ink cursor-pointer"
         >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Kembali ke My Courses
+          <ArrowLeft className="h-4 w-4" />
+          {t.courseDetail.back}
         </button>
 
-        <div className="rounded-2xl border border-[#EAE3D9] bg-white p-5 sm:p-6">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <header className="space-y-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <span className="inline-block rounded-lg border border-[#EAE3D9] bg-[#FAF8F5] px-2.5 py-0.5 text-xs font-semibold text-[#7A5C46]">
-                {course.code} • {course.credits} SKS
-              </span>
-              <h1 className="mt-2 text-2xl font-bold text-[#3B2F2F]">{course.name}</h1>
-              <p className="mt-1 text-sm text-[#8C7A6B]">
-                {stats.completed} dari {stats.total} topik berstatus Understood ({stats.percentage}%)
+              <p className="text-sm text-ink-muted tabular-nums">
+                {course.code}, {t.courses.credits(course.credits)}
               </p>
+              <h1 className="mt-0.5 text-2xl font-semibold tracking-tight text-ink">
+                {course.name}
+              </h1>
             </div>
-            <div className="w-full sm:w-52 shrink-0">
-              <div className="flex justify-between text-xs mb-1.5">
-                <span className="text-[#8C7A6B]">Progress</span>
-                <span className="font-bold text-[#3B2F2F]">{stats.percentage}%</span>
+            <div className="w-full sm:w-56 space-y-1.5 shrink-0">
+              <div className="flex items-baseline justify-between text-xs">
+                <span className="text-ink-muted tabular-nums">
+                  {t.courseDetail.understoodProgress(stats.completed, stats.total)}
+                </span>
+                <span className="font-semibold text-accent tabular-nums">
+                  {stats.percentage}%
+                </span>
               </div>
-              <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#EAE3D9]">
+              <div className="h-2 w-full overflow-hidden rounded-full bg-surface-subtle">
                 <div
-                  className="h-full rounded-full bg-[#7A5C46] transition-[width] duration-300"
+                  className="h-full rounded-full bg-accent transition-[width] duration-300"
                   style={{ width: `${stats.percentage}%` }}
                 />
               </div>
             </div>
           </div>
 
-          {/* 3 Tabs */}
-          <div className="mt-5 flex gap-1.5 overflow-x-auto border-t border-[#EAE3D9] pt-4">
-            {TABS.map((tab) => {
+          <div className="flex gap-1 overflow-x-auto border-b border-line">
+            {tabs.map((tab) => {
               const Icon = tab.icon
               const isActive = activeTab === tab.id
               return (
@@ -524,130 +523,129 @@ export function CourseDetailPage({ courseId, initialTab = 'roadmap', navigate })
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
+                  className={`inline-flex items-center gap-2 border-b-2 px-3.5 py-2.5 text-sm font-medium whitespace-nowrap transition cursor-pointer ${
                     isActive
-                      ? 'bg-[#7A5C46] text-white'
-                      : 'border border-[#EAE3D9] bg-[#FAF8F5] text-[#8C7A6B] hover:text-[#3B2F2F]'
+                      ? 'border-accent text-accent font-semibold'
+                      : 'border-transparent text-ink-muted hover:text-ink'
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5" />
+                  <Icon className="h-4 w-4" />
                   {tab.label}
                 </button>
               )
             })}
           </div>
-        </div>
-      </section>
+        </header>
+      </div>
 
-      {/* Tab A: Learning Roadmap */}
       {activeTab === 'roadmap' && (
-        <div className="space-y-5">
+        <div className="space-y-6">
           <RoadmapSection
-            title="Fundamental Level"
-            subtitle="Pondasi materi semester 1–3 untuk mengejar ketertinggalan"
+            title={t.courseDetail.fundTitle}
+            subtitle={t.courseDetail.fundSub}
             topics={fundamentalTopics}
             onAdd={() => openCreateTopic('fundamental')}
             onEdit={openEditTopic}
             onDelete={setDeleteTopicTarget}
             onStatusChange={handleQuickStatusChange}
+            t={t}
           />
           <RoadmapSection
-            title="Semester 4 Core Materials"
-            subtitle="Materi inti perkuliahan semester 4"
+            title={t.courseDetail.coreTitle}
+            subtitle={t.courseDetail.coreSub}
             topics={coreTopics}
             onAdd={() => openCreateTopic('core')}
             onEdit={openEditTopic}
             onDelete={setDeleteTopicTarget}
             onStatusChange={handleQuickStatusChange}
+            t={t}
           />
         </div>
       )}
 
-      {/* Tab B: Notes & Resources */}
       {activeTab === 'notes' && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          {/* Auto-saving Notes */}
-          <section className="rounded-2xl border border-[#EAE3D9] bg-white p-5">
-            <div className="flex items-start justify-between gap-2 mb-3">
+          <section className="rounded-xl border border-line bg-surface p-5 space-y-3">
+            <div className="flex items-start justify-between gap-2">
               <div>
-                <h2 className="text-base font-semibold text-[#3B2F2F]">Catatan Mata Kuliah</h2>
-                <p className="text-xs text-[#8C7A6B]">
+                <h2 className="text-base font-semibold text-ink">{t.courseDetail.notesTitle}</h2>
+                <p className="text-xs text-ink-muted tabular-nums">
                   {noteUpdatedAt
-                    ? `Terakhir diperbarui: ${formatDateTime(noteUpdatedAt)}`
-                    : 'Auto-save aktif ke Supabase'}
+                    ? t.courseDetail.notesUpdated(formatDateTime(noteUpdatedAt, lang))
+                    : t.courseDetail.notesAuto}
                 </p>
               </div>
               <span
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium shrink-0 ${
+                className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium shrink-0 ${
                   noteSaveState === 'saving'
-                    ? 'bg-[#F7ECD5] text-[#7A5A1E]'
+                    ? 'bg-warn-bg text-warn-ink'
                     : noteSaveState === 'saved'
-                      ? 'bg-[#E3EDE4] text-[#2F5E38]'
+                      ? 'bg-ok-bg text-ok-ink'
                       : noteSaveState === 'error'
-                        ? 'bg-[#F5E1DA] text-[#8A422D]'
-                        : 'bg-[#FAF8F5] text-[#8C7A6B]'
+                        ? 'bg-bad-bg text-bad-ink'
+                        : 'bg-surface-subtle text-ink-muted'
                 }`}
               >
                 {noteSaveState === 'saving' && <Loader2 className="h-3 w-3 animate-spin" />}
                 {noteSaveState === 'saved' && <CheckCircle2 className="h-3 w-3" />}
                 {noteSaveState === 'saving'
-                  ? 'Menyimpan...'
+                  ? t.courseDetail.notesSaving
                   : noteSaveState === 'saved'
-                    ? 'Tersimpan'
+                    ? t.courseDetail.notesSaved
                     : noteSaveState === 'error'
-                      ? 'Gagal simpan'
-                      : 'Siap'}
+                      ? t.courseDetail.notesError
+                      : t.courseDetail.notesReady}
               </span>
             </div>
             <textarea
               value={noteContent}
               onChange={(e) => handleNoteChange(e.target.value)}
-              placeholder="Tulis ringkasan materi, poin penting dosen, atau pertanyaan untuk direview..."
+              placeholder={t.courseDetail.notesPlaceholder}
               rows={12}
-              className="w-full resize-y rounded-xl border border-[#EAE3D9] bg-[#FAF8F5]/60 p-3.5 text-sm leading-relaxed text-[#3B2F2F] placeholder:text-[#8C7A6B]/70 focus:border-[#7A5C46] focus:bg-white focus:outline-none"
+              className="w-full resize-y rounded-lg border border-line bg-canvas/50 p-3.5 text-base sm:text-sm leading-relaxed text-ink placeholder:text-ink-muted/70 focus:border-accent focus:bg-surface focus:outline-none"
             />
           </section>
 
-          {/* Resources CRUD */}
-          <section className="rounded-2xl border border-[#EAE3D9] bg-white p-5">
-            <div className="flex items-center justify-between gap-2 mb-4">
+          <section className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
               <div>
-                <h2 className="text-base font-semibold text-[#3B2F2F]">Learning Resources</h2>
-                <p className="text-xs text-[#8C7A6B]">{resources.length} referensi tersimpan</p>
+                <h2 className="text-base font-semibold text-ink">{t.courseDetail.resTitle}</h2>
+                <p className="text-xs text-ink-muted tabular-nums">
+                  {t.courseDetail.resCount(resources.length)}
+                </p>
               </div>
               <button
                 type="button"
                 onClick={openCreateResource}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#7A5C46] px-3 py-2 text-xs font-semibold text-white hover:bg-[#674C39] transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-accent-ink hover:bg-accent-hover transition cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
-                Tambah
+                {t.common.add}
               </button>
             </div>
 
-            {resources.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-[#EAE3D9] bg-[#FAF8F5] px-4 py-8 text-center text-xs text-[#8C7A6B]">
-                Belum ada resource pembelajaran. Tambahkan tautan YouTube, artikel, dokumentasi,
-                e-book, atau modul.
-              </p>
-            ) : (
-              <div className="space-y-2.5">
-                {resources.map((res) => (
+            <div className="overflow-hidden rounded-xl border border-line bg-surface divide-y divide-line">
+              {resources.length === 0 ? (
+                <p className="px-4 py-8 text-center text-sm text-ink-muted">
+                  {t.courseDetail.noRes}
+                </p>
+              ) : (
+                resources.map((res) => (
                   <div
                     key={res.id}
-                    className="flex items-start justify-between gap-3 rounded-xl border border-[#EAE3D9] bg-[#FAF8F5]/50 p-3.5"
+                    className="flex items-start justify-between gap-3 px-4 py-3.5"
                   >
                     <div className="min-w-0 flex-1">
                       <a
                         href={res.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-sm font-medium text-[#3B2F2F] hover:text-[#7A5C46] hover:underline break-all"
+                        className="inline-flex items-center gap-1.5 text-sm font-medium text-ink hover:text-accent hover:underline break-words"
                       >
                         <span>{res.title}</span>
                         <ExternalLink className="h-3.5 w-3.5 shrink-0" />
                       </a>
-                      <div className="mt-1.5 flex items-center gap-2">
+                      <div className="mt-1.5">
                         <ResourceCategoryBadge category={res.category} />
                       </div>
                     </div>
@@ -655,194 +653,179 @@ export function CourseDetailPage({ courseId, initialTab = 'roadmap', navigate })
                       <button
                         type="button"
                         onClick={() => openEditResource(res)}
-                        className="rounded-lg p-1.5 text-[#8C7A6B] hover:bg-white hover:text-[#3B2F2F] cursor-pointer"
-                        aria-label={`Edit ${res.title}`}
+                        className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-subtle hover:text-ink cursor-pointer"
+                        aria-label={`${t.common.edit} ${res.title}`}
                       >
-                        <Pencil className="h-3.5 w-3.5" />
+                        <Pencil className="h-4 w-4" />
                       </button>
                       <button
                         type="button"
                         onClick={() => setDeleteResourceTarget(res)}
-                        className="rounded-lg p-1.5 text-[#8C7A6B] hover:bg-[#F5E1DA] hover:text-[#8A422D] cursor-pointer"
-                        aria-label={`Hapus ${res.title}`}
+                        className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-bad-bg hover:text-bad-ink cursor-pointer"
+                        aria-label={`${t.common.delete} ${res.title}`}
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
                   </div>
-                ))}
-              </div>
-            )}
+                ))
+              )}
+            </div>
           </section>
         </div>
       )}
 
-      {/* Tab C: Course Overview */}
       {activeTab === 'overview' && (
-        <section className="rounded-2xl border border-[#EAE3D9] bg-white p-5 sm:p-6 space-y-5">
-          <div>
-            <h2 className="text-base font-semibold text-[#3B2F2F]">Course Overview</h2>
-            <p className="text-xs text-[#8C7A6B]">
-              Ringkasan progres aktual berdasarkan status topik dan sesi belajar
-            </p>
+        <section className="space-y-4">
+          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-3 lg:grid-cols-6">
+            <OverviewStat label={t.courseDetail.statTotal} value={stats.total} />
+            <OverviewStat label={t.courseDetail.statDone} value={stats.completed} valueClass="text-ok-ink" />
+            <OverviewStat label={t.courseDetail.statProgress} value={stats.inProgress} valueClass="text-warn-ink" />
+            <OverviewStat label={t.courseDetail.statReview} value={stats.needsReview} valueClass="text-bad-ink" />
+            <OverviewStat label={t.courseDetail.statPercent} value={`${stats.percentage}%`} valueClass="text-accent" />
+            <OverviewStat label={t.courseDetail.statTime} value={formatDuration(studySeconds, lang)} />
           </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            <OverviewStat label="Total Topics" value={stats.total} tone="bg-[#FAF8F5] text-[#3B2F2F]" />
-            <OverviewStat label="Completed" value={stats.completed} tone="bg-[#E3EDE4] text-[#2F5E38]" />
-            <OverviewStat label="In Progress" value={stats.inProgress} tone="bg-[#F7ECD5] text-[#7A5A1E]" />
-            <OverviewStat label="Needs Review" value={stats.needsReview} tone="bg-[#F5E1DA] text-[#8A422D]" />
-            <OverviewStat label="Progress" value={`${stats.percentage}%`} tone="bg-[#FAF8F5] text-[#7A5C46]" />
-            <OverviewStat
-              label="Study Duration"
-              value={formatDuration(studySeconds)}
-              tone="bg-[#FAF8F5] text-[#3B2F2F]"
-              icon={Clock}
-            />
-          </div>
-
-          <div className="rounded-xl border border-[#EAE3D9] bg-[#FAF8F5]/60 p-4 text-xs text-[#8C7A6B] leading-relaxed">
-            Aturan perhitungan PRD: hanya topik dengan status <strong className="text-[#3B2F2F]">Understood</strong>{' '}
-            yang dihitung sebagai materi selesai. Status lain (<em>Not Started</em>,{' '}
-            <em>In Progress</em>, <em>Needs Review</em>) belum masuk ke persentase selesai.
-          </div>
+          <p className="text-sm text-ink-muted max-w-[65ch]">
+            {t.courseDetail.overviewRule}{' '}
+            <strong className="text-ink font-medium">{t.courseDetail.overviewRuleStrong}</strong>{' '}
+            {t.courseDetail.overviewRuleEnd}
+          </p>
         </section>
       )}
 
-      {/* Topic Modal */}
       <Modal
         open={topicModalOpen}
         onClose={() => setTopicModalOpen(false)}
-        title={editingTopic ? 'Edit Topik' : 'Tambah Topik Roadmap'}
+        title={editingTopic ? t.courseDetail.editTopic : t.courseDetail.addTopic}
       >
         <form onSubmit={handleSaveTopic} className="space-y-4">
           <div>
-            <label htmlFor="topic-title" className="block text-xs font-medium text-[#3B2F2F] mb-1">
-              Judul Materi
+            <label htmlFor="topic-title" className="block text-sm font-medium text-ink mb-1">
+              {t.courseDetail.topicTitle}
             </label>
             <input
               id="topic-title"
               type="text"
               value={topicForm.title}
               onChange={(e) => setTopicForm((f) => ({ ...f, title: e.target.value }))}
-              placeholder="Contoh: Inheritance & Polymorphism"
-              className="w-full rounded-xl border border-[#EAE3D9] bg-[#FAF8F5]/60 px-3 py-2 text-sm focus:border-[#7A5C46] focus:bg-white focus:outline-none"
+              placeholder={t.courseDetail.topicPlaceholder}
+              className={inputCls}
               required
             />
           </div>
 
           <div>
-            <label htmlFor="topic-desc" className="block text-xs font-medium text-[#3B2F2F] mb-1">
-              Deskripsi
+            <label htmlFor="topic-desc" className="block text-sm font-medium text-ink mb-1">
+              {t.courseDetail.topicDesc}
             </label>
             <textarea
               id="topic-desc"
               rows={3}
               value={topicForm.description}
               onChange={(e) => setTopicForm((f) => ({ ...f, description: e.target.value }))}
-              placeholder="Poin-poin penting yang perlu dikuasai..."
-              className="w-full rounded-xl border border-[#EAE3D9] bg-[#FAF8F5]/60 px-3 py-2 text-sm focus:border-[#7A5C46] focus:bg-white focus:outline-none"
+              placeholder={t.courseDetail.topicDescPlaceholder}
+              className={inputCls}
             />
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <label htmlFor="topic-level" className="block text-xs font-medium text-[#3B2F2F] mb-1">
-                Level
+              <label htmlFor="topic-level" className="block text-sm font-medium text-ink mb-1">
+                {t.courseDetail.topicStage}
               </label>
               <select
                 id="topic-level"
                 value={topicForm.level}
                 onChange={(e) => setTopicForm((f) => ({ ...f, level: e.target.value }))}
-                className="w-full rounded-xl border border-[#EAE3D9] bg-[#FAF8F5]/60 px-3 py-2 text-sm focus:border-[#7A5C46] focus:bg-white focus:outline-none"
+                className={inputCls}
               >
                 {TOPIC_LEVELS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
-                    {opt.label}
+                    {t.labels.topicLevels[opt.value]}
                   </option>
                 ))}
               </select>
             </div>
             <div>
-              <label htmlFor="topic-priority" className="block text-xs font-medium text-[#3B2F2F] mb-1">
-                Priority
+              <label htmlFor="topic-priority" className="block text-sm font-medium text-ink mb-1">
+                {t.courseDetail.topicPriority}
               </label>
               <select
                 id="topic-priority"
                 value={topicForm.priority}
                 onChange={(e) => setTopicForm((f) => ({ ...f, priority: e.target.value }))}
-                className="w-full rounded-xl border border-[#EAE3D9] bg-[#FAF8F5]/60 px-3 py-2 text-sm focus:border-[#7A5C46] focus:bg-white focus:outline-none"
+                className={inputCls}
               >
                 {TOPIC_PRIORITIES.map((opt) => (
                   <option key={opt.value} value={opt.value}>
-                    {opt.label}
+                    {t.labels.topicPriorities[opt.value]}
                   </option>
                 ))}
               </select>
             </div>
             <div>
-              <label htmlFor="topic-status" className="block text-xs font-medium text-[#3B2F2F] mb-1">
-                Status
+              <label htmlFor="topic-status" className="block text-sm font-medium text-ink mb-1">
+                {t.courseDetail.topicStatus}
               </label>
               <select
                 id="topic-status"
                 value={topicForm.status}
                 onChange={(e) => setTopicForm((f) => ({ ...f, status: e.target.value }))}
-                className="w-full rounded-xl border border-[#EAE3D9] bg-[#FAF8F5]/60 px-3 py-2 text-sm focus:border-[#7A5C46] focus:bg-white focus:outline-none"
+                className={inputCls}
               >
                 {TOPIC_STATUSES.map((opt) => (
                   <option key={opt.value} value={opt.value}>
-                    {opt.label}
+                    {t.labels.topicStatuses[opt.value]}
                   </option>
                 ))}
               </select>
             </div>
           </div>
 
-          <div className="flex justify-end gap-2.5 pt-2">
+          <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
               onClick={() => setTopicModalOpen(false)}
-              className="rounded-xl border border-[#EAE3D9] px-4 py-2 text-sm font-medium text-[#3B2F2F] hover:bg-[#FAF8F5] cursor-pointer"
+              className="rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink hover:bg-surface-subtle cursor-pointer"
             >
-              Batal
+              {t.common.cancel}
             </button>
             <button
               type="submit"
               disabled={savingTopic}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#7A5C46] px-4 py-2 text-sm font-semibold text-white hover:bg-[#674C39] disabled:opacity-60 cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-ink hover:bg-accent-hover disabled:opacity-60 cursor-pointer"
             >
               {savingTopic && <Loader2 className="h-4 w-4 animate-spin" />}
-              Simpan
+              {t.common.save}
             </button>
           </div>
         </form>
       </Modal>
 
-      {/* Resource Modal */}
       <Modal
         open={resourceModalOpen}
         onClose={() => setResourceModalOpen(false)}
-        title={editingResource ? 'Edit Resource' : 'Tambah Learning Resource'}
+        title={editingResource ? t.courseDetail.editRes : t.courseDetail.addRes}
       >
         <form onSubmit={handleSaveResource} className="space-y-4">
           <div>
-            <label htmlFor="res-title" className="block text-xs font-medium text-[#3B2F2F] mb-1">
-              Judul
+            <label htmlFor="res-title" className="block text-sm font-medium text-ink mb-1">
+              {t.courseDetail.resTitleField}
             </label>
             <input
               id="res-title"
               type="text"
               value={resourceForm.title}
               onChange={(e) => setResourceForm((f) => ({ ...f, title: e.target.value }))}
-              placeholder="Dokumentasi Resmi / Video Tutorial"
-              className="w-full rounded-xl border border-[#EAE3D9] bg-[#FAF8F5]/60 px-3 py-2 text-sm focus:border-[#7A5C46] focus:bg-white focus:outline-none"
+              placeholder={t.courseDetail.resTitlePlaceholder}
+              className={inputCls}
               required
             />
           </div>
           <div>
-            <label htmlFor="res-url" className="block text-xs font-medium text-[#3B2F2F] mb-1">
-              URL
+            <label htmlFor="res-url" className="block text-sm font-medium text-ink mb-1">
+              {t.courseDetail.resUrl}
             </label>
             <input
               id="res-url"
@@ -850,42 +833,42 @@ export function CourseDetailPage({ courseId, initialTab = 'roadmap', navigate })
               value={resourceForm.url}
               onChange={(e) => setResourceForm((f) => ({ ...f, url: e.target.value }))}
               placeholder="https://..."
-              className="w-full rounded-xl border border-[#EAE3D9] bg-[#FAF8F5]/60 px-3 py-2 text-sm focus:border-[#7A5C46] focus:bg-white focus:outline-none"
+              className={inputCls}
               required
             />
           </div>
           <div>
-            <label htmlFor="res-category" className="block text-xs font-medium text-[#3B2F2F] mb-1">
-              Kategori
+            <label htmlFor="res-category" className="block text-sm font-medium text-ink mb-1">
+              {t.courseDetail.resType}
             </label>
             <select
               id="res-category"
               value={resourceForm.category}
               onChange={(e) => setResourceForm((f) => ({ ...f, category: e.target.value }))}
-              className="w-full rounded-xl border border-[#EAE3D9] bg-[#FAF8F5]/60 px-3 py-2 text-sm focus:border-[#7A5C46] focus:bg-white focus:outline-none"
+              className={inputCls}
             >
               {RESOURCE_CATEGORIES.map((opt) => (
                 <option key={opt.value} value={opt.value}>
-                  {opt.label}
+                  {t.labels.resourceCategories[opt.value]}
                 </option>
               ))}
             </select>
           </div>
-          <div className="flex justify-end gap-2.5 pt-2">
+          <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
               onClick={() => setResourceModalOpen(false)}
-              className="rounded-xl border border-[#EAE3D9] px-4 py-2 text-sm font-medium text-[#3B2F2F] hover:bg-[#FAF8F5] cursor-pointer"
+              className="rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink hover:bg-surface-subtle cursor-pointer"
             >
-              Batal
+              {t.common.cancel}
             </button>
             <button
               type="submit"
               disabled={savingResource}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#7A5C46] px-4 py-2 text-sm font-semibold text-white hover:bg-[#674C39] disabled:opacity-60 cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-ink hover:bg-accent-hover disabled:opacity-60 cursor-pointer"
             >
               {savingResource && <Loader2 className="h-4 w-4 animate-spin" />}
-              Simpan
+              {t.common.save}
             </button>
           </div>
         </form>
@@ -896,8 +879,8 @@ export function CourseDetailPage({ courseId, initialTab = 'roadmap', navigate })
         onClose={() => setDeleteTopicTarget(null)}
         onConfirm={handleConfirmDeleteTopic}
         loading={deletingTopic}
-        title="Hapus Topik?"
-        message={`Topik "${deleteTopicTarget?.title ?? ''}" akan dihapus dari roadmap mata kuliah ini.`}
+        title={t.courseDetail.deleteTopicTitle}
+        message={t.courseDetail.deleteTopicMsg(deleteTopicTarget?.title ?? '')}
       />
 
       <ConfirmDialog
@@ -905,8 +888,8 @@ export function CourseDetailPage({ courseId, initialTab = 'roadmap', navigate })
         onClose={() => setDeleteResourceTarget(null)}
         onConfirm={handleConfirmDeleteResource}
         loading={deletingResource}
-        title="Hapus Resource?"
-        message={`Tautan "${deleteResourceTarget?.title ?? ''}" akan dihapus dari daftar referensi.`}
+        title={t.courseDetail.deleteResTitle}
+        message={t.courseDetail.deleteResMsg(deleteResourceTarget?.title ?? '')}
       />
     </div>
   )
@@ -920,66 +903,67 @@ function RoadmapSection({
   onEdit,
   onDelete,
   onStatusChange,
+  t,
 }) {
   const statusSelectStyle = {
-    understood: 'bg-[#E3EDE4] text-[#2F5E38] border-[#C8DAC9]',
-    in_progress: 'bg-[#F7ECD5] text-[#7A5A1E] border-[#E5CE9A]',
-    needs_review: 'bg-[#F7ECD5] text-[#8A5A14] border-[#E5CE9A]',
-    not_started: 'bg-[#F5E1DA] text-[#8A422D] border-[#E6C6BB]',
+    understood: 'bg-ok-bg text-ok-ink border-ok-line',
+    in_progress: 'bg-warn-bg text-warn-ink border-warn-line',
+    needs_review: 'bg-bad-bg text-bad-ink border-bad-line',
+    not_started: 'bg-surface-subtle text-ink border-line',
   }
 
   return (
-    <section className="rounded-2xl border border-[#EAE3D9] bg-white p-5">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-4">
+    <section className="space-y-3">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="text-base font-semibold text-[#3B2F2F]">{title}</h2>
-          <p className="text-xs text-[#8C7A6B]">{subtitle}</p>
+          <h2 className="text-base font-semibold text-ink">{title}</h2>
+          <p className="text-xs text-ink-muted">{subtitle}</p>
         </div>
         <button
           type="button"
           onClick={onAdd}
-          className="self-start inline-flex items-center gap-1.5 rounded-xl border border-[#EAE3D9] bg-[#FAF8F5] px-3 py-1.5 text-xs font-semibold text-[#7A5C46] hover:border-[#7A5C46] transition cursor-pointer sm:self-center"
+          className="self-start inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-accent hover:bg-accent-soft transition cursor-pointer sm:self-auto"
         >
           <Plus className="h-3.5 w-3.5" />
-          Tambah Topik
+          {t.courseDetail.addTopic}
         </button>
       </div>
 
-      {topics.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-[#EAE3D9] bg-[#FAF8F5] px-4 py-6 text-center text-xs text-[#8C7A6B]">
-          Belum ada topik pada bagian ini.
-        </p>
-      ) : (
-        <div className="space-y-2.5">
-          {topics.map((topic) => (
+      <div className="overflow-hidden rounded-xl border border-line bg-surface divide-y divide-line">
+        {topics.length === 0 ? (
+          <p className="px-4 py-8 text-center text-sm text-ink-muted">
+            {t.courseDetail.noTopics}
+          </p>
+        ) : (
+          topics.map((topic) => (
             <div
               key={topic.id}
-              className="flex flex-col gap-3 rounded-xl border border-[#EAE3D9] bg-[#FAF8F5]/50 p-4 sm:flex-row sm:items-center sm:justify-between"
+              className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-sm font-semibold text-[#3B2F2F]">{topic.title}</h3>
+                  <h3 className="text-sm font-semibold text-ink">{topic.title}</h3>
                   <TopicPriorityBadge priority={topic.priority} />
                 </div>
                 {topic.description && (
-                  <p className="mt-1 text-xs text-[#8C7A6B] leading-relaxed">
+                  <p className="mt-1 text-sm text-ink-muted leading-relaxed">
                     {topic.description}
                   </p>
                 )}
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-1.5 shrink-0">
                 <select
-                  aria-label={`Status untuk ${topic.title}`}
+                  aria-label={`${t.courseDetail.topicStatus} ${topic.title}`}
                   value={topic.status}
                   onChange={(e) => onStatusChange(topic, e.target.value)}
-                  className={`rounded-xl border px-2.5 py-1.5 text-xs font-semibold focus:outline-none cursor-pointer ${
+                  className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium focus:outline-none cursor-pointer ${
                     statusSelectStyle[topic.status] ?? statusSelectStyle.not_started
                   }`}
                 >
                   {TOPIC_STATUSES.map((opt) => (
-                    <option key={opt.value} value={opt.value} className="bg-white text-[#3B2F2F]">
-                      {opt.label}
+                    <option key={opt.value} value={opt.value} className="bg-surface text-ink">
+                      {t.labels.topicStatuses[opt.value]}
                     </option>
                   ))}
                 </select>
@@ -987,37 +971,33 @@ function RoadmapSection({
                 <button
                   type="button"
                   onClick={() => onEdit(topic)}
-                  className="rounded-lg p-1.5 text-[#8C7A6B] hover:bg-white hover:text-[#3B2F2F] cursor-pointer"
-                  aria-label={`Edit ${topic.title}`}
+                  className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-subtle hover:text-ink cursor-pointer"
+                  aria-label={`${t.common.edit} ${topic.title}`}
                 >
-                  <Pencil className="h-3.5 w-3.5" />
+                  <Pencil className="h-4 w-4" />
                 </button>
                 <button
                   type="button"
                   onClick={() => onDelete(topic)}
-                  className="rounded-lg p-1.5 text-[#8C7A6B] hover:bg-[#F5E1DA] hover:text-[#8A422D] cursor-pointer"
-                  aria-label={`Hapus ${topic.title}`}
+                  className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-bad-bg hover:text-bad-ink cursor-pointer"
+                  aria-label={`${t.common.delete} ${topic.title}`}
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
+                  <Trash2 className="h-4 w-4" />
                 </button>
               </div>
             </div>
-          ))}
-        </div>
-      )}
+          ))
+        )}
+      </div>
     </section>
   )
 }
 
-function OverviewStat({ label, value, tone, icon }) {
-  const Icon = icon
+function OverviewStat({ label, value, valueClass = 'text-ink' }) {
   return (
-    <div className={`rounded-xl border border-[#EAE3D9] p-3.5 ${tone}`}>
-      <div className="flex items-center justify-between gap-1">
-        <p className="text-[11px] font-medium opacity-80">{label}</p>
-        {Icon && <Icon className="h-3.5 w-3.5 opacity-70 shrink-0" />}
-      </div>
-      <p className="mt-1 text-xl font-bold">{value}</p>
+    <div className="bg-surface p-4">
+      <p className="text-xs text-ink-muted">{label}</p>
+      <p className={`mt-1 text-xl font-semibold tabular-nums ${valueClass}`}>{value}</p>
     </div>
   )
 }

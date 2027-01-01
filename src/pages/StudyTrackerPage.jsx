@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertCircle,
   CheckCircle2,
-  Clock,
   Loader2,
   Pause,
   Play,
@@ -11,6 +10,7 @@ import {
   X,
 } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
+import { useLanguage } from '../hooks/useLanguage'
 import { useRealtimeSync } from '../hooks/useRealtimeSync'
 import { useToast } from '../hooks/useToast'
 import {
@@ -30,8 +30,12 @@ import { mergeRowByUpdatedAt, removeRowById } from '../lib/realtime'
 import { Modal } from '../components/Modal'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 
+const inputCls =
+  'w-full rounded-lg border border-line bg-surface px-3 py-2 text-base sm:text-sm text-ink placeholder:text-ink-muted/70 focus:border-accent focus:outline-none disabled:opacity-60 transition'
+
 export function StudyTrackerPage() {
   const { user } = useAuth()
+  const { lang, t } = useLanguage()
   const toast = useToast()
 
   const [loading, setLoading] = useState(true)
@@ -40,7 +44,6 @@ export function StudyTrackerPage() {
   const [topics, setTopics] = useState([])
   const [sessions, setSessions] = useState([])
 
-  // Pre-session setup
   const [selectedCourseId, setSelectedCourseId] = useState('')
   const [selectedTopicId, setSelectedTopicId] = useState('')
   const [durationMinutes, setDurationMinutes] = useState(25)
@@ -48,8 +51,6 @@ export function StudyTrackerPage() {
   const [isCustomMode, setIsCustomMode] = useState(false)
   const [targetNote, setTargetNote] = useState('')
 
-  // Timestamp-based timer state (accurate when tab is inactive)
-  // status: idle | running | paused
   const [timerStatus, setTimerStatus] = useState('idle')
   const [plannedSeconds, setPlannedSeconds] = useState(25 * 60)
   const [remainingSeconds, setRemainingSeconds] = useState(25 * 60)
@@ -60,7 +61,6 @@ export function StudyTrackerPage() {
   const accumulatedElapsedMsRef = useRef(0)
   const plannedSecondsRef = useRef(25 * 60)
 
-  // Save dialog after clicking Finish (or timer reaching 0)
   const [finishModalOpen, setFinishModalOpen] = useState(false)
   const [pendingSession, setPendingSession] = useState(null)
   const [sessionNotes, setSessionNotes] = useState('')
@@ -81,16 +81,15 @@ export function StudyTrackerPage() {
       })
       .catch((err) => {
         if (cancelled) return
-        setError(err instanceof Error ? err.message : 'Gagal memuat data study tracker.')
+        setError(err instanceof Error ? err.message : t.dashboard.loadError)
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
       })
-
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [t.dashboard.loadError])
 
   const silentRefresh = useCallback(async () => {
     try {
@@ -140,7 +139,6 @@ export function StudyTrackerPage() {
     onRefetch: silentRefresh,
   })
 
-  // Timestamp tick interval when running
   useEffect(() => {
     if (timerStatus !== 'running') return undefined
 
@@ -180,7 +178,7 @@ export function StudyTrackerPage() {
   }, [timerStatus, selectedCourseId, selectedTopicId, targetNote])
 
   const filteredTopics = useMemo(
-    () => topics.filter((t) => t.course_id === selectedCourseId),
+    () => topics.filter((topic) => topic.course_id === selectedCourseId),
     [topics, selectedCourseId],
   )
 
@@ -255,7 +253,7 @@ export function StudyTrackerPage() {
     )
 
     if (totalElapsedSec < 5) {
-      toast.info('Sesi terlalu singkat (kurang dari 5 detik). Gunakan Cancel jika ingin membatalkan.')
+      toast.info(t.tracker.tooShort)
       return
     }
 
@@ -268,7 +266,8 @@ export function StudyTrackerPage() {
       course_id: selectedCourseId || null,
       topic_id: selectedTopicId || null,
       duration_seconds: totalElapsedSec,
-      started_at: sessionStartedAtRef.current || new Date(nowMs - totalElapsedSec * 1000).toISOString(),
+      started_at:
+        sessionStartedAtRef.current || new Date(nowMs - totalElapsedSec * 1000).toISOString(),
       finished_at: new Date(nowMs).toISOString(),
     })
     setSessionNotes(targetNote)
@@ -288,11 +287,10 @@ export function StudyTrackerPage() {
   }
 
   function handleCancel() {
-    // Per PRD: cancelled session is NOT saved
     resetTimerToIdle()
     setFinishModalOpen(false)
     setPendingSession(null)
-    toast.info('Sesi dibatalkan dan tidak dicatat.')
+    toast.info(t.tracker.canceled)
   }
 
   async function handleSaveSession(event) {
@@ -310,9 +308,9 @@ export function StudyTrackerPage() {
       setSessionNotes('')
       setTargetNote('')
       resetTimerToIdle()
-      toast.success('Sesi belajar berhasil disimpan.')
+      toast.success(t.tracker.saved)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Gagal menyimpan sesi belajar.')
+      toast.error(err instanceof Error ? err.message : t.tracker.saveError)
     } finally {
       setSavingSession(false)
     }
@@ -325,9 +323,9 @@ export function StudyTrackerPage() {
       await deleteStudySession(deleteTarget.id)
       setSessions((prev) => prev.filter((s) => s.id !== deleteTarget.id))
       setDeleteTarget(null)
-      toast.success('Riwayat sesi dihapus.')
+      toast.success(t.tracker.deleted)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Gagal menghapus riwayat sesi.')
+      toast.error(err instanceof Error ? err.message : t.tracker.deleteError)
     } finally {
       setDeleting(false)
     }
@@ -340,25 +338,22 @@ export function StudyTrackerPage() {
 
   return (
     <div className="space-y-6">
-      <section>
-        <h1 className="text-2xl font-bold text-[#3B2F2F]">Study Tracker</h1>
-        <p className="mt-1 text-sm text-[#8C7A6B]">
-          Timer berbasis timestamp tetap akurat meski tab browser berpindah. Total tercatat:{' '}
-          <strong className="text-[#3B2F2F]">{formatDuration(totalStudySeconds)}</strong> ({sessions.length} sesi).
+      <header>
+        <h1 className="text-2xl font-semibold tracking-tight text-ink">{t.tracker.title}</h1>
+        <p className="mt-1 text-sm text-ink-muted tabular-nums">
+          {t.tracker.subtitle(formatDuration(totalStudySeconds, lang), sessions.length)}
         </p>
-      </section>
+      </header>
 
       {error && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-[#EAE3D9] bg-[#F5E1DA] px-4 py-3 text-sm text-[#8A422D]">
+        <div className="flex items-start gap-2.5 rounded-xl border border-bad-line bg-bad-bg px-4 py-3 text-sm text-bad-ink">
           <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
           <span>{error}</span>
         </div>
       )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
-        {/* Timer Card */}
-        <section className="rounded-2xl border border-[#EAE3D9] bg-white p-5 sm:p-6 lg:col-span-3 space-y-5">
-          {/* Presets */}
+        <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6 lg:col-span-3 space-y-6">
           <div className="flex flex-wrap items-center gap-2">
             {TIMER_PRESETS.map((preset) => {
               const active = !isCustomMode && durationMinutes === preset
@@ -368,13 +363,13 @@ export function StudyTrackerPage() {
                   type="button"
                   disabled={timerStatus !== 'idle'}
                   onClick={() => handleSelectPreset(preset)}
-                  className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                  className={`rounded-lg px-3.5 py-2 text-sm font-medium transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed tabular-nums ${
                     active
-                      ? 'bg-[#7A5C46] text-white'
-                      : 'border border-[#EAE3D9] bg-[#FAF8F5] text-[#3B2F2F] hover:border-[#D9C7B8]'
+                      ? 'bg-accent text-accent-ink'
+                      : 'border border-line bg-surface text-ink hover:bg-surface-subtle'
                   }`}
                 >
-                  {preset} Menit
+                  {preset} {t.tracker.min}
                 </button>
               )
             })}
@@ -389,13 +384,13 @@ export function StudyTrackerPage() {
                 plannedSecondsRef.current = nextSec
                 setRemainingSeconds(nextSec)
               }}
-              className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+              className={`rounded-lg px-3.5 py-2 text-sm font-medium transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                 isCustomMode
-                  ? 'bg-[#7A5C46] text-white'
-                  : 'border border-[#EAE3D9] bg-[#FAF8F5] text-[#3B2F2F] hover:border-[#D9C7B8]'
+                  ? 'bg-accent text-accent-ink'
+                  : 'border border-line bg-surface text-ink hover:bg-surface-subtle'
               }`}
             >
-              Custom
+              {t.tracker.custom}
             </button>
             {isCustomMode && (
               <input
@@ -405,45 +400,43 @@ export function StudyTrackerPage() {
                 disabled={timerStatus !== 'idle'}
                 value={customMinutes}
                 onChange={(e) => handleCustomChange(e.target.value)}
-                aria-label="Durasi custom dalam menit"
-                className="w-20 rounded-xl border border-[#EAE3D9] bg-[#FAF8F5] px-2.5 py-1.5 text-xs font-semibold text-[#3B2F2F] focus:border-[#7A5C46] focus:outline-none disabled:opacity-50"
+                aria-label={t.tracker.custom}
+                className="w-24 rounded-lg border border-line bg-surface px-3 py-1.5 text-base sm:text-sm font-medium text-ink tabular-nums focus:border-accent focus:outline-none disabled:opacity-50"
               />
             )}
           </div>
 
-          {/* Clock Display */}
-          <div className="rounded-2xl border border-[#EAE3D9] bg-[#FAF8F5] py-8 px-4 text-center">
-            <p className="text-xs font-medium uppercase tracking-wider text-[#8C7A6B]">
+          <div className="py-6 sm:py-8 text-center">
+            <p className="text-sm font-medium text-ink-muted">
               {timerStatus === 'running'
-                ? 'Sedang Belajar'
+                ? t.tracker.running
                 : timerStatus === 'paused'
-                  ? 'Dijeda'
-                  : 'Siap Memulai'}
+                  ? t.tracker.paused
+                  : t.tracker.ready}
             </p>
-            <p className="mt-2 font-mono text-5xl sm:text-6xl font-bold tracking-tight text-[#3B2F2F]">
+            <p className="mt-2 text-[clamp(3.25rem,14vw,4.75rem)] font-semibold leading-none tracking-tight text-ink tabular-nums">
               {formatClockTimer(remainingSeconds)}
             </p>
-            <div className="mx-auto mt-5 h-2 w-full max-w-xs overflow-hidden rounded-full bg-[#EAE3D9]">
+            <div className="mx-auto mt-6 h-2 w-full max-w-sm overflow-hidden rounded-full bg-surface-subtle">
               <div
-                className="h-full rounded-full bg-[#7A5C46] transition-[width] duration-300"
+                className="h-full rounded-full bg-accent transition-[width] duration-300"
                 style={{ width: `${progressRatio}%` }}
               />
             </div>
-            <p className="mt-2 text-xs text-[#8C7A6B]">
-              Berjalan: {formatClockTimer(elapsedSeconds)} • Target: {activePlannedMinutes} menit
+            <p className="mt-2.5 text-xs text-ink-muted tabular-nums">
+              {t.tracker.elapsed(formatClockTimer(elapsedSeconds), activePlannedMinutes)}
             </p>
           </div>
 
-          {/* Controls */}
           <div className="flex flex-wrap items-center justify-center gap-2.5">
             {timerStatus === 'idle' && (
               <button
                 type="button"
                 onClick={handleStart}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#7A5C46] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#674C39] transition cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-lg bg-accent px-7 py-2.5 text-sm font-semibold text-accent-ink hover:bg-accent-hover transition cursor-pointer"
               >
                 <Play className="h-4 w-4" />
-                Start
+                {t.tracker.start}
               </button>
             )}
 
@@ -451,10 +444,10 @@ export function StudyTrackerPage() {
               <button
                 type="button"
                 onClick={handlePause}
-                className="inline-flex items-center gap-2 rounded-xl border border-[#EAE3D9] bg-[#F7ECD5] px-5 py-2.5 text-sm font-semibold text-[#7A5A1E] hover:brightness-95 transition cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-lg border border-warn-line bg-warn-bg px-5 py-2.5 text-sm font-semibold text-warn-ink hover:opacity-90 transition cursor-pointer"
               >
                 <Pause className="h-4 w-4" />
-                Pause
+                {t.tracker.pause}
               </button>
             )}
 
@@ -462,10 +455,10 @@ export function StudyTrackerPage() {
               <button
                 type="button"
                 onClick={handleResume}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#7A5C46] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#674C39] transition cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-accent-ink hover:bg-accent-hover transition cursor-pointer"
               >
                 <Play className="h-4 w-4" />
-                Resume
+                {t.tracker.resume}
               </button>
             )}
 
@@ -474,34 +467,30 @@ export function StudyTrackerPage() {
                 <button
                   type="button"
                   onClick={handleFinishClick}
-                  className="inline-flex items-center gap-2 rounded-xl border border-[#C8DAC9] bg-[#E3EDE4] px-5 py-2.5 text-sm font-semibold text-[#2F5E38] hover:brightness-95 transition cursor-pointer"
+                  className="inline-flex items-center gap-2 rounded-lg border border-ok-line bg-ok-bg px-5 py-2.5 text-sm font-semibold text-ok-ink hover:opacity-90 transition cursor-pointer"
                 >
                   <Square className="h-4 w-4" />
-                  Finish
+                  {t.tracker.finish}
                 </button>
                 <button
                   type="button"
                   onClick={handleCancel}
-                  className="inline-flex items-center gap-2 rounded-xl border border-[#E6C6BB] bg-[#F5E1DA] px-4 py-2.5 text-sm font-medium text-[#8A422D] hover:brightness-95 transition cursor-pointer"
+                  className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-medium text-ink-muted hover:bg-bad-bg hover:text-bad-ink transition cursor-pointer"
                 >
                   <X className="h-4 w-4" />
-                  Cancel
+                  {t.common.cancel}
                 </button>
               </>
             )}
           </div>
         </section>
 
-        {/* Pre-Session Form */}
-        <section className="rounded-2xl border border-[#EAE3D9] bg-white p-5 lg:col-span-2 space-y-4">
-          <div className="flex items-center gap-2">
-            <Clock className="h-4 w-4 text-[#7A5C46]" />
-            <h2 className="text-base font-semibold text-[#3B2F2F]">Pengaturan Sesi</h2>
-          </div>
+        <section className="rounded-2xl border border-line bg-surface p-5 lg:col-span-2 space-y-4">
+          <h2 className="text-base font-semibold text-ink">{t.tracker.setupTitle}</h2>
 
           <div>
-            <label htmlFor="st-course" className="block text-xs font-medium text-[#3B2F2F] mb-1">
-              Mata Kuliah
+            <label htmlFor="st-course" className="block text-sm font-medium text-ink mb-1">
+              {t.tracker.fieldCourse}
             </label>
             <select
               id="st-course"
@@ -511,29 +500,29 @@ export function StudyTrackerPage() {
                 setSelectedCourseId(e.target.value)
                 setSelectedTopicId('')
               }}
-              className="w-full rounded-xl border border-[#EAE3D9] bg-[#FAF8F5]/60 px-3 py-2 text-sm focus:border-[#7A5C46] focus:bg-white focus:outline-none disabled:opacity-60"
+              className={inputCls}
             >
-              <option value="">Umum / Tanpa Mata Kuliah</option>
+              <option value="">{t.tracker.generalStudy}</option>
               {courses.map((course) => (
                 <option key={course.id} value={course.id}>
-                  {course.code} — {course.name}
+                  {course.code} {course.name}
                 </option>
               ))}
             </select>
           </div>
 
           <div>
-            <label htmlFor="st-topic" className="block text-xs font-medium text-[#3B2F2F] mb-1">
-              Materi (Opsional)
+            <label htmlFor="st-topic" className="block text-sm font-medium text-ink mb-1">
+              {t.tracker.fieldTopic}
             </label>
             <select
               id="st-topic"
               disabled={timerStatus !== 'idle' || !selectedCourseId}
               value={selectedTopicId}
               onChange={(e) => setSelectedTopicId(e.target.value)}
-              className="w-full rounded-xl border border-[#EAE3D9] bg-[#FAF8F5]/60 px-3 py-2 text-sm focus:border-[#7A5C46] focus:bg-white focus:outline-none disabled:opacity-60"
+              className={inputCls}
             >
-              <option value="">Pilih topik (opsional)</option>
+              <option value="">{t.tracker.chooseTopic}</option>
               {filteredTopics.map((topic) => (
                 <option key={topic.id} value={topic.id}>
                   {topic.title}
@@ -543,73 +532,67 @@ export function StudyTrackerPage() {
           </div>
 
           <div>
-            <label htmlFor="st-target" className="block text-xs font-medium text-[#3B2F2F] mb-1">
-              Target Belajar
+            <label htmlFor="st-target" className="block text-sm font-medium text-ink mb-1">
+              {t.tracker.fieldGoal}
             </label>
             <textarea
               id="st-target"
-              rows={4}
+              rows={3}
               value={targetNote}
               onChange={(e) => setTargetNote(e.target.value)}
-              placeholder="Contoh: Memahami konsep Encapsulation dan menyelesaikan 2 latihan soal."
-              className="w-full rounded-xl border border-[#EAE3D9] bg-[#FAF8F5]/60 p-3 text-sm focus:border-[#7A5C46] focus:bg-white focus:outline-none"
+              placeholder={t.tracker.goalPlaceholder}
+              className={inputCls}
             />
           </div>
 
-          <p className="text-[11px] text-[#8C7A6B] leading-relaxed">
-            Sesi yang dibatalkan (Cancel) tidak akan dihitung sebagai sesi selesai dan tidak disimpan
-            ke database.
-          </p>
+          <p className="text-xs text-ink-muted leading-relaxed">{t.tracker.hint}</p>
         </section>
       </div>
 
-      {/* Study History */}
-      <section className="rounded-2xl border border-[#EAE3D9] bg-white p-5">
-        <h2 className="text-base font-semibold text-[#3B2F2F] mb-4">Study History</h2>
+      <section className="space-y-3">
+        <h2 className="text-base font-semibold text-ink">{t.tracker.historyTitle}</h2>
 
         {loading ? (
-          <div className="flex items-center gap-2 py-6 text-sm text-[#8C7A6B]">
-            <Loader2 className="h-4 w-4 animate-spin text-[#7A5C46]" />
-            Memuat riwayat sesi belajar...
+          <div className="flex items-center gap-2 rounded-xl border border-line bg-surface p-6 text-sm text-ink-muted">
+            <Loader2 className="h-4 w-4 animate-spin text-accent" />
+            {t.tracker.loadingHistory}
           </div>
         ) : sessions.length === 0 ? (
-          <p className="rounded-xl bg-[#FAF8F5] px-4 py-8 text-center text-xs text-[#8C7A6B]">
-            Belum ada sesi belajar tercatat. Mulai sesi pertamamu menggunakan timer di atas.
-          </p>
+          <div className="rounded-xl border border-dashed border-line bg-surface px-4 py-8 text-center text-sm text-ink-muted">
+            {t.tracker.noHistory}
+          </div>
         ) : (
-          <div className="space-y-2.5">
+          <div className="overflow-hidden rounded-xl border border-line bg-surface divide-y divide-line">
             {sessions.map((session) => (
               <div
                 key={session.id}
-                className="flex flex-col gap-2 rounded-xl border border-[#EAE3D9] bg-[#FAF8F5]/50 p-4 sm:flex-row sm:items-center sm:justify-between"
+                className="flex items-start justify-between gap-3 px-4 py-3.5"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-semibold text-[#3B2F2F]">
-                      {session.courses?.name || 'Belajar Umum'}
+                    <span className="text-sm font-semibold text-ink">
+                      {session.courses?.name || t.tracker.generalStudy}
                     </span>
-                    <span className="rounded-full bg-[#E3EDE4] px-2.5 py-0.5 text-xs font-semibold text-[#2F5E38]">
-                      {formatDuration(session.duration_seconds)}
+                    <span className="rounded-md bg-ok-bg px-2 py-0.5 text-xs font-medium text-ok-ink tabular-nums">
+                      {formatDuration(session.duration_seconds, lang)}
                     </span>
                   </div>
                   {session.topics?.title && (
-                    <p className="mt-0.5 text-xs font-medium text-[#7A5C46]">
-                      {session.topics.title}
-                    </p>
+                    <p className="mt-0.5 text-sm text-accent">{session.topics.title}</p>
                   )}
                   {session.notes && (
-                    <p className="mt-1 text-xs text-[#8C7A6B]">{session.notes}</p>
+                    <p className="mt-1 text-sm text-ink-muted">{session.notes}</p>
                   )}
-                  <p className="mt-1 text-[11px] text-[#8C7A6B]">
-                    {formatDateTime(session.finished_at)}
+                  <p className="mt-1 text-xs text-ink-muted tabular-nums">
+                    {formatDateTime(session.finished_at, lang)}
                   </p>
                 </div>
 
                 <button
                   type="button"
                   onClick={() => setDeleteTarget(session)}
-                  className="self-start rounded-lg p-1.5 text-[#8C7A6B] hover:bg-[#F5E1DA] hover:text-[#8A422D] cursor-pointer sm:self-center"
-                  aria-label="Hapus riwayat sesi"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-bad-bg hover:text-bad-ink cursor-pointer"
+                  aria-label={t.common.delete}
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -619,50 +602,49 @@ export function StudyTrackerPage() {
         )}
       </section>
 
-      {/* Save Finished Session Modal */}
       <Modal
         open={finishModalOpen}
         onClose={() => setFinishModalOpen(false)}
-        title="Simpan Sesi Belajar"
+        title={t.tracker.finishTitle}
         subtitle={
           pendingSession
-            ? `Durasi aktual: ${formatClockTimer(pendingSession.duration_seconds)}`
+            ? t.tracker.finishSubtitle(formatClockTimer(pendingSession.duration_seconds))
             : ''
         }
       >
         <form onSubmit={handleSaveSession} className="space-y-4">
-          <div className="flex items-center gap-2.5 rounded-xl bg-[#E3EDE4] px-4 py-3 text-sm text-[#2F5E38]">
+          <div className="flex items-center gap-2.5 rounded-lg bg-ok-bg px-3.5 py-2.5 text-sm text-ok-ink">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
-            <span>Sesi belajar selesai! Simpan catatan untuk melengkapi riwayatmu.</span>
+            <span>{t.tracker.finishBanner}</span>
           </div>
           <div>
-            <label htmlFor="st-notes" className="block text-xs font-medium text-[#3B2F2F] mb-1">
-              Catatan Belajar
+            <label htmlFor="st-notes" className="block text-sm font-medium text-ink mb-1">
+              {t.tracker.notesLabel}
             </label>
             <textarea
               id="st-notes"
               rows={4}
               value={sessionNotes}
               onChange={(e) => setSessionNotes(e.target.value)}
-              placeholder="Apa yang sudah dipelajari atau masih perlu diulang?"
-              className="w-full rounded-xl border border-[#EAE3D9] bg-[#FAF8F5]/60 p-3 text-sm focus:border-[#7A5C46] focus:bg-white focus:outline-none"
+              placeholder={t.tracker.notesPlaceholder}
+              className={inputCls}
             />
           </div>
-          <div className="flex justify-end gap-2.5">
+          <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={handleCancel}
-              className="rounded-xl border border-[#E6C6BB] bg-[#F5E1DA] px-4 py-2 text-sm font-medium text-[#8A422D] cursor-pointer"
+              className="rounded-lg border border-line px-4 py-2 text-sm font-medium text-bad-ink hover:bg-bad-bg cursor-pointer"
             >
-              Buang Sesi
+              {t.tracker.discard}
             </button>
             <button
               type="submit"
               disabled={savingSession}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#7A5C46] px-4 py-2 text-sm font-semibold text-white hover:bg-[#674C39] disabled:opacity-60 cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-ink hover:bg-accent-hover disabled:opacity-60 cursor-pointer"
             >
               {savingSession && <Loader2 className="h-4 w-4 animate-spin" />}
-              Simpan Sesi
+              {t.tracker.saveSession}
             </button>
           </div>
         </form>
@@ -673,8 +655,8 @@ export function StudyTrackerPage() {
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleConfirmDeleteSession}
         loading={deleting}
-        title="Hapus Riwayat Sesi?"
-        message="Sesi belajar ini akan dihapus permanen dari statistik belajar Anda."
+        title={t.tracker.deleteTitle}
+        message={t.tracker.deleteMsg}
       />
     </div>
   )
